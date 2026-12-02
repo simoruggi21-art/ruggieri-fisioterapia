@@ -1,6 +1,6 @@
 import { supabase } from './supabaseClient.js';
 import { getState, isAdmin, hasFullAccess, isManager } from './state.js';
-import { showInviteResult } from './invite.js';
+import { showInviteResult, hasContact } from './invite.js';
 import { qs, el, escapeHtml, linkifyHtml, computeAge, showToast, formatDateTime, avatarHtml } from './ui.js';
 import { protocolLibrary } from './protocolLibrary.js';
 import { figureHtmlForName } from './exerciseFigures.js';
@@ -82,10 +82,11 @@ async function registerNewPatient() {
   const phone = qs('#regPatientPhone').value.trim() || null;
   const gender = qs('#regPatientGender').value || null;
   const birth_date = qs('#regPatientBirthDate').value || null;
-  if (!full_name || !email) {
-    showToast('Nome ed email sono obbligatori.', 'error');
+  if (!full_name || !hasContact(email, phone)) {
+    showToast('Servono il nome e almeno uno tra email e telefono.', 'error');
     return;
   }
+  const send_invite = !!email && qs('#regPatientInvite').checked;
   const res = await fetch(`${SUPABASE_URL}/functions/v1/create-patient`, {
     method: 'POST',
     headers: {
@@ -93,18 +94,43 @@ async function registerNewPatient() {
       'Authorization': `Bearer ${session.access_token}`,
       'apikey': SUPABASE_ANON_KEY,
     },
-    body: JSON.stringify({ full_name, email, phone, gender, birth_date, send_invite: qs('#regPatientInvite').checked }),
+    body: JSON.stringify({ full_name, email, phone, gender, birth_date, send_invite }),
   });
   const data = await res.json();
   if (!res.ok) {
     showToast(data.error || 'Errore nella creazione del paziente.', 'error');
     return;
   }
-  showToast('Paziente registrato.', 'ok');
+  showToast(email ? 'Paziente registrato.' : 'Paziente registrato senza email: per l\'area riservata aggiungila in seguito dalla scheda.', 'ok');
   closeRegisterPatientModal();
   activePatientId = data.id;
   await render();
-  if (qs('#regPatientInvite').checked) showInviteResult({ name: full_name, phone, invite_sent: data.invite_sent, invite_link: data.invite_link });
+  if (send_invite) showInviteResult({ name: full_name, phone, invite_sent: data.invite_sent, invite_link: data.invite_link });
+}
+
+// Chi non ha email puo' essere registrato col solo telefono; l'email si aggiunge qui,
+// e a quel punto parte l'invito per scegliere la password.
+async function addPatientEmail(p) {
+  const email = (prompt(`Email di ${p.full_name || 'questo paziente'} (riceverà l'invito per scegliere la password):`) || '').trim();
+  if (!email) return;
+  const { session } = getState();
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/create-patient`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${session.access_token}`,
+      'apikey': SUPABASE_ANON_KEY,
+    },
+    body: JSON.stringify({ patient_id: p.id, email, send_invite: true }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    showToast(data.error || 'Errore nell\'aggiunta dell\'email.', 'error');
+    return;
+  }
+  showToast('Email aggiunta.', 'ok');
+  await render();
+  showInviteResult({ name: p.full_name, phone: p.phone, invite_sent: data.invite_sent, invite_link: data.invite_link });
 }
 
 export function wireRegisterPatientModal() {
@@ -339,10 +365,10 @@ export async function renderDetail(p, hasUnread) {
               età: <input type="date" id="patientBirthDateInput" value="${p.birth_date || ''}" style="background:var(--bg-alt); border:1px solid var(--line); color:var(--text); padding:3px 6px; border-radius:3px; font-size:12.5px;">
               (${age ?? '—'} anni)
             </span>
-            · tel. ${escapeHtml(p.phone || '—')} · ${escapeHtml(p.email || '')}
+            · tel. ${escapeHtml(p.phone || '—')} · ${p.email ? escapeHtml(p.email) : 'nessuna email <button type="button" class="btn btn-ghost btn-small" id="addEmailBtn">Aggiungi email</button>'}
           </p>
         ` : `
-          <p class="meta-line">${escapeHtml(p.gender || '—')} · ${age ?? '—'} anni · tel. ${escapeHtml(p.phone || '—')} · ${escapeHtml(p.email || '')}</p>
+          <p class="meta-line">${escapeHtml(p.gender || '—')} · ${age ?? '—'} anni · tel. ${escapeHtml(p.phone || '—')} · ${escapeHtml(p.email || 'nessuna email')}</p>
         `}
       </div>
       ${hasFullAccess() ? `
@@ -594,6 +620,9 @@ export async function renderDetail(p, hasUnread) {
       if (error) showToast('Errore assegnazione operatore.', 'error'); else showToast('Operatore aggiornato.', 'ok');
     });
   }
+  const addEmailBtn = qs('#addEmailBtn');
+  if (addEmailBtn) addEmailBtn.onclick = () => addPatientEmail(p);
+
   const deleteBtn = qs('#deletePatientBtn');
   if (deleteBtn) {
     deleteBtn.onclick = () => deletePatient(p);

@@ -2,6 +2,11 @@ import { qs, escapeHtml } from './ui.js';
 
 // Dopo la creazione di un paziente: conferma l'invito e, se c'e' il numero,
 // propone di mandare lo stesso link anche su WhatsApp.
+// Per registrare un paziente basta uno dei due recapiti: email, oppure un telefono di almeno 8 cifre.
+export function hasContact(email, phone) {
+  return !!email || (phone || '').replace(/\D/g, '').length >= 8;
+}
+
 export function showInviteResult({ name, phone, invite_sent, invite_link }) {
   const box = qs('#inviteResultBody');
   const digits = (phone || '').replace(/\D/g, '');
