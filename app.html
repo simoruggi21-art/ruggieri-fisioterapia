@@ -663,9 +663,9 @@
     <button type="button" class="btn btn-ghost btn-small" id="newPatientToggleBtn" style="margin-bottom:20px;">+ Il paziente non è ancora registrato</button>
 
     <div id="newPatientFields" style="display:none; flex-direction:column; gap:14px; margin-bottom:20px; border:1px solid var(--line); border-radius:4px; padding:16px;">
-      <p class="text-dim" style="font-size:12.5px;">Crea un profilo per un paziente non registrato (nessuna email di invito verrà inviata).</p>
+      <p class="text-dim" style="font-size:12.5px;">Crea un profilo per un paziente non registrato. Serve almeno uno tra email e telefono; con l'email parte l'invito per scegliere la password.</p>
       <div><label class="text-dim" style="font-size:12.5px; display:block; margin-bottom:5px;">Nome e cognome *</label><input type="text" id="newPatientName" style="width:100%;"></div>
-      <div><label class="text-dim" style="font-size:12.5px; display:block; margin-bottom:5px;">Email *</label><input type="email" id="newPatientEmail" style="width:100%;"></div>
+      <div><label class="text-dim" style="font-size:12.5px; display:block; margin-bottom:5px;">Email</label><input type="email" id="newPatientEmail" style="width:100%;"></div>
       <div><label class="text-dim" style="font-size:12.5px; display:block; margin-bottom:5px;">Telefono</label><input type="tel" id="newPatientPhone" style="width:100%;"></div>
       <div><label class="text-dim" style="font-size:12.5px; display:block; margin-bottom:5px;">Genere</label>
         <select id="newPatientGender"><option value="">Preferisco non specificare</option><option value="M">Maschio</option><option value="F">Femmina</option><option value="Altro">Altro</option></select>
@@ -713,11 +713,11 @@
     <button class="modal-close" id="registerPatientCloseBtn" aria-label="Chiudi">✕</button>
     <p class="label">nuovo paziente</p>
     <h3 class="heading-lg" style="font-size:22px;">Registra nuovo paziente</h3>
-    <p class="text-dim" style="margin-top:8px; margin-bottom:22px; font-size:13px;">Crea un profilo paziente senza prenotare subito una seduta. Se lasci attivo l'invito, il paziente riceve un'email per scegliere la password.</p>
+    <p class="text-dim" style="margin-top:8px; margin-bottom:22px; font-size:13px;">Crea un profilo paziente senza prenotare subito una seduta. Serve almeno uno tra email e telefono. Se c'è l'email e lasci attivo l'invito, il paziente riceve il link per scegliere la password.</p>
 
     <div style="display:flex; flex-direction:column; gap:14px;">
       <div><label class="text-dim" style="font-size:12.5px; display:block; margin-bottom:5px;">Nome e cognome *</label><input type="text" id="regPatientName" style="width:100%;"></div>
-      <div><label class="text-dim" style="font-size:12.5px; display:block; margin-bottom:5px;">Email *</label><input type="email" id="regPatientEmail" style="width:100%;"></div>
+      <div><label class="text-dim" style="font-size:12.5px; display:block; margin-bottom:5px;">Email</label><input type="email" id="regPatientEmail" style="width:100%;"></div>
       <div><label class="text-dim" style="font-size:12.5px; display:block; margin-bottom:5px;">Telefono</label><input type="tel" id="regPatientPhone" style="width:100%;"></div>
       <div><label class="text-dim" style="font-size:12.5px; display:block; margin-bottom:5px;">Genere</label>
         <select id="regPatientGender"><option value="">Preferisco non specificare</option><option value="M">Maschio</option><option value="F">Femmina</option><option value="Altro">Altro</option></select>

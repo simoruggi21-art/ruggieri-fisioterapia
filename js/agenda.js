@@ -1,6 +1,6 @@
 import { supabase } from './supabaseClient.js';
 import { getState, isManager, isStaff } from './state.js';
-import { showInviteResult } from './invite.js';
+import { showInviteResult, hasContact } from './invite.js';
 import { qs, el, showToast, formatDateTime, escapeHtml } from './ui.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { planWindow, cadenceLabel } from './carePlan.js';
@@ -564,8 +564,8 @@ async function createPatientProfile() {
   const phone = qs('#newPatientPhone').value.trim() || null;
   const gender = qs('#newPatientGender').value || null;
   const birth_date = qs('#newPatientBirthDate').value || null;
-  if (!full_name || !email) {
-    showToast('Nome ed email sono obbligatori per creare il paziente.', 'error');
+  if (!full_name || !hasContact(email, phone)) {
+    showToast('Per creare il paziente servono il nome e almeno uno tra email e telefono.', 'error');
     return null;
   }
   const res = await fetch(`${SUPABASE_URL}/functions/v1/create-patient`, {
@@ -575,14 +575,14 @@ async function createPatientProfile() {
       'Authorization': `Bearer ${session.access_token}`,
       'apikey': SUPABASE_ANON_KEY,
     },
-    body: JSON.stringify({ full_name, email, phone, gender, birth_date, send_invite: true }),
+    body: JSON.stringify({ full_name, email, phone, gender, birth_date, send_invite: !!email }),
   });
   const data = await res.json();
   if (!res.ok) {
     showToast(data.error || 'Errore nella creazione del paziente.', 'error');
     return null;
   }
-  showInviteResult({ name: full_name, phone, invite_sent: data.invite_sent, invite_link: data.invite_link });
+  if (email) showInviteResult({ name: full_name, phone, invite_sent: data.invite_sent, invite_link: data.invite_link });
   return data.id;
 }
 
