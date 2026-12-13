@@ -54,6 +54,21 @@ alter table public.appointments add constraint appointments_no_overlap
   exclude using gist (studio_id with =, tstzrange(slot_start, slot_end) with &&)
   where (status in ('richiesto','confermato','chiuso'));
 
+drop index public.appointments_active_slot_idx;
+create unique index appointments_active_slot_idx on public.appointments (studio_id, slot_start)
+  where status in ('richiesto','confermato','chiuso');
+
+alter table public.calendar_skips drop constraint calendar_skips_pkey;
+alter table public.calendar_skips add primary key (studio_id, closure_uid);
+create or replace function public.calendar_remember_reopened() returns trigger
+language plpgsql security definer set search_path to 'public' as $f$
+begin
+  if old.closure_uid is not null and auth.uid() is not null then
+    insert into public.calendar_skips(studio_id, closure_uid) values (old.studio_id, old.closure_uid) on conflict do nothing;
+  end if;
+  return old;
+end $f$;
+
 alter table public.monthly_revenue drop constraint monthly_revenue_pkey;
 alter table public.monthly_revenue add primary key (studio_id, month);
 
@@ -88,7 +103,8 @@ create policy contact_requests_studio_del on public.contact_requests as restrict
 -- Funzioni che saltano le regole di accesso: il controllo dello studio va dentro.
 create or replace function public.is_staff_for(patient uuid) returns boolean
 language sql stable security definer set search_path to 'public' as $f$
-  select public.same_studio(patient) and (
+  -- paziente nullo: ore segnate senza paziente, lo studio lo controlla la regola sull'appuntamento
+  select (patient is null or public.same_studio(patient)) and (
     public.has_full_access()
     or (public.current_role() = 'technician'
         and exists (select 1 from public.profiles p where p.id = patient and p.role = 'patient'))
@@ -170,7 +186,9 @@ end $f$;
 create or replace function public.prevent_role_escalation() returns trigger
 language plpgsql security definer set search_path to 'public' as $f$
 begin
-  if auth.uid() is not null and new.studio_id is distinct from old.studio_id then
+  -- funzioni del server (nessun utente collegato): le regole di accesso le applicano loro
+  if auth.uid() is null then return new; end if;
+  if new.studio_id is distinct from old.studio_id then
     raise exception 'Lo studio di un account non si può cambiare';
   end if;
   if public.current_role() <> 'admin' then

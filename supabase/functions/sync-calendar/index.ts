@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
     // Ogni studio ha i suoi calendari e la sua agenda (senza la colonna studio_id c'è un solo gruppo).
     const studios = [...new Set(feeds.map((f) => f.studio_id))];
     if (!studios.length) studios.push(undefined);
-    const skipped = new Set((await all<any>(db.from('calendar_skips').select('closure_uid'))).map((r) => r.closure_uid));
+    const skips = await all<any>(db.from('calendar_skips').select('*'));
     for (const studio of studios) {
       const busy: number[][] = [];
       let failed = false;
@@ -75,6 +75,7 @@ Deno.serve(async (req) => {
         .in('status', ['richiesto', 'confermato', 'chiuso']).gt('slot_end', iso(from)).lt('slot_start', iso(to));
       if (studio) query = query.eq('studio_id', studio);
       const rows = await all<any>(query.limit(5000));
+      const skipped = new Set(skips.filter((r) => r.studio_id === studio).map((r) => r.closure_uid));
       const changes = plan({
         busy,
         occupied: rows.filter((r) => !r.closure_uid).map((r) => [Date.parse(r.slot_start), Date.parse(r.slot_end)]),
