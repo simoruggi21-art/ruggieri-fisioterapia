@@ -57,3 +57,18 @@ console.log(`${n} prove superate`);
   check.equal(new Date(found[0][0]).toISOString(), '2026-12-31T08:00:00.000Z');
   console.log('calendario: BYSETPOS superata');
 }
+
+// «primo lunedì» con BYSETPOS, e ritagli sotto i 15 minuti lasciati da una prenotazione
+{
+  const { strict: check } = await import('node:assert');
+  const ics = 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:y\r\nDTSTART:20261207T090000\r\nDTEND:20261207T100000\r\nRRULE:FREQ=MONTHLY;BYDAY=1MO;BYSETPOS=1\r\nEND:VEVENT\r\nEND:VCALENDAR';
+  const found = busyIntervals(ics, { from: Date.parse('2027-01-01T00:00:00Z'), to: Date.parse('2027-02-01T00:00:00Z') });
+  check.equal(found.length, 1);
+  check.equal(new Date(found[0][0]).toISOString(), '2027-01-04T08:00:00.000Z');
+  const at = (h, m = 0) => romeToUtc(2026, 12, 14, h, m);
+  const rest = { id: 'r', closure_uid: uidFor([at(15, 50), at(16)]), slot_start: new Date(at(15, 50)).toISOString(), slot_end: new Date(at(16)).toISOString() };
+  const input = { occupied: [[at(14, 50), at(15, 50)]], existing: [rest], skipped: new Set(), from: at(8) };
+  check.deepEqual(plan({ ...input, busy: [[at(15), at(16)]] }).remove, []);
+  check.deepEqual(plan({ ...input, busy: [] }).remove, ['r']);
+  console.log('calendario: ordinali e ritagli superate');
+}

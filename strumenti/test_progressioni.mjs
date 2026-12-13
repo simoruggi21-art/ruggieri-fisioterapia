@@ -96,7 +96,7 @@ console.log(`${n} prove superate`);
 {
   const { isSymptom } = await import('../js/progressionEngine.js');
   const { strict: check } = await import('node:assert');
-  for (const t of ['no', 'No, niente di nuovo', 'non ho nulla di particolare', 'nessuno', 'tutto bene, grazie']) check.equal(isSymptom(t), false, t);
-  for (const t of ['Non riesco ad appoggiare il piede', 'non sto bene', 'non bene', 'Notte insonne per il dolore', 'formicolio alla mano', 'nessuna forza nel braccio']) check.equal(isSymptom(t), true, t);
+  for (const t of ['no', 'No, niente di nuovo', 'non ho nulla di particolare', 'nessuno', 'tutto bene, grazie', 'nessuna novità', 'a posto per ora']) check.equal(isSymptom(t), false, t);
+  for (const t of ['Non riesco ad appoggiare il piede', 'non sto bene', 'non bene', 'Notte insonne per il dolore', 'formicolio alla mano', 'nessuna forza nel braccio', 'Ho nuovi sintomi', 'Ho problemi']) check.equal(isSymptom(t), true, t);
   console.log('sintomi: prove superate');
 }

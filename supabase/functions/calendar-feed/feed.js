@@ -1,13 +1,14 @@
 // Costruisce il calendario iCal delle sedute. Funzioni pure: node strumenti/test_feed.mjs
 const stamp = (iso) => new Date(iso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/[,;]/g, '\\$&').replace(/\r?\n/g, '\\n');
-const cap = (s) => s[0].toUpperCase() + s.slice(1).toLowerCase();
+// Per carattere intero: alcune lettere occupano due unità UTF-16.
+const cap = (s) => { const [head, ...tail] = s; return head.toUpperCase() + tail.join('').toLowerCase(); };
 
 // Solo nome e iniziale del cognome: il calendario sta su servizi esterni.
 export function shortName(full) {
   const words = String(full || '').trim().split(/\s+/).filter(Boolean);
   if (!words.length) return 'paziente';
-  return words.length === 1 ? cap(words[0]) : `${cap(words[0])} ${words[words.length - 1][0].toUpperCase()}.`;
+  return words.length === 1 ? cap(words[0]) : `${cap(words[0])} ${[...words[words.length - 1]][0].toUpperCase()}.`;
 }
 
 // Le righe più lunghe di 75 byte vanno spezzate (RFC 5545).

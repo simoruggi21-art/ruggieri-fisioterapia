@@ -79,7 +79,10 @@ Deno.serve(async (req) => {
       if (!email) return reply(400, { error: 'Email obbligatoria' });
       const { data: target } = await supabaseAdmin.from('profiles').select('*').eq('id', body.patient_id).single();
       const { data: account } = await supabaseAdmin.auth.admin.getUserById(body.patient_id);
-      if (!target || target.role !== 'patient' || target.studio_id !== profile.studio_id || !(account?.user?.email || '').endsWith(NO_EMAIL)) {
+      const current = account?.user?.email || '';
+      // Se un tentativo precedente si è fermato a metà (account aggiornato, profilo no) si può ripetere.
+      const resume = !target?.email && current === email;
+      if (!target || target.role !== 'patient' || target.studio_id !== profile.studio_id || !(current.endsWith(NO_EMAIL) || resume)) {
         return reply(400, { error: 'L\'email si può aggiungere solo a un paziente che non ne ha' });
       }
       const { error: updErr } = await supabaseAdmin.auth.admin.updateUserById(body.patient_id, { email, email_confirm: true });

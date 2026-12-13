@@ -30,13 +30,15 @@ export function currentPhase(exercises, now = new Date()) {
 
 // Riassume i segnali recenti di paziente e fisioterapista.
 // «No», «niente di nuovo», «tutto bene» non sono sintomi. Si scarta solo una risposta fatta
-// tutta di queste parole: nel dubbio è un sintomo («Non riesco ad appoggiare il piede»).
-const EMPTY_WORDS = new Set('no non ho ci sono c è niente nulla nessun nessuno nessuna nuovo nuovi di sintomo sintomi problema problemi particolare particolari da segnalare tutto ok bene grazie a posto per ora'.split(' '));
+// tutta di queste parole e che nega o rassicura: nel dubbio è un sintomo («Ho problemi»).
+const EMPTY_WORDS = new Set('no non ho ci sono c è niente nulla nessun nessuno nessuna nuovo nuovi nuove novità di sintomo sintomi problema problemi particolare particolari da segnalare tutto ok bene grazie a posto per ora'.split(' '));
+const REASSURING = new Set('no non niente nulla nessun nessuno nessuna tutto ok bene posto grazie'.split(' '));
 export function isSymptom(text) {
   const t = String(text || '').trim().toLowerCase();
   if (t.length <= 3) return false;
   if (/\bnon (tutto |molto )?(bene|ok|a posto)/.test(t)) return true;
-  return !t.split(/[^a-zàèéìòù]+/).filter(Boolean).every((w) => EMPTY_WORDS.has(w));
+  const words = t.split(/[^a-zàèéìòù]+/).filter(Boolean);
+  return !(words.every((w) => EMPTY_WORDS.has(w)) && words.some((w) => REASSURING.has(w)));
 }
 
 export function readSignals({ checkins = [], efforts = [], sessions = [] }, now = new Date()) {
@@ -134,6 +136,8 @@ export function suggest(input, now = new Date()) {
   const out = [];
   // 1. Sicurezza: se qualcosa non va, niente avanzamenti.
   const reasons = [];
+  const painHigh = (s.painNow != null && s.painNow >= 7) || (s.painLast3 != null && s.painLast3 >= 6)
+    || (s.painLast3 != null && s.painBefore3 != null && s.painLast3 - s.painBefore3 >= 2);
   if (s.painNow != null && s.painNow >= 7) reasons.push(`l'ultimo dolore riferito è ${fmt(s.painNow)}/10`);
   else if (s.painLast3 != null && s.painLast3 >= 6) reasons.push(`il dolore degli ultimi giorni è in media ${fmt(s.painLast3)}/10`);
   else if (s.painLast3 != null && s.painBefore3 != null && s.painLast3 - s.painBefore3 >= 2) reasons.push(`il dolore è salito da ${fmt(s.painBefore3)} a ${fmt(s.painLast3)} su 10`);
@@ -143,7 +147,7 @@ export function suggest(input, now = new Date()) {
   if (s.session?.decision === 'ridurre') reasons.push('hai indicato di ridurre il carico');
   const stop = reasons.length > 0;
   // Un motivo nuovo cambia la chiave, così la proposta torna anche se era stata chiusa.
-  const why = [reasons.some((r) => r.includes('dolore')) ? 'dolore' : '', s.worse >= 2 ? 'peggio' : '',
+  const why = [painHigh ? 'dolore' : '', s.worse >= 2 ? 'peggio' : '',
     s.symptom ? s.symptom.slice(0, 40) : '', s.session?.swelling ? 'gonfiore' : ''].filter(Boolean).join('|');
   if (stop) {
     out.push({

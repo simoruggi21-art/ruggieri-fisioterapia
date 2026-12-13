@@ -6,6 +6,7 @@ import { busyIntervals } from '../supabase/functions/sync-calendar/calendar.js';
 assert.equal(shortName('mario ROSSI'), 'Mario R.');
 assert.equal(shortName('Anna Maria De Luca'), 'Anna L.');
 assert.equal(shortName(''), 'paziente');
+assert.equal(shortName('Mario \u{20BB7}田'), 'Mario \u{20BB7}.');
 const ics = buildIcs([
   { id: 'a', patient_id: 'p', status: 'confermato', slot_start: '2026-12-14T10:45:00+00:00', slot_end: '2026-12-14T11:45:00+00:00', profiles: { full_name: 'Mario Rossi' } },
   { id: 'b', patient_id: 'p', status: 'richiesto', slot_start: '2026-12-15T10:00:00+00:00', slot_end: '2026-12-15T11:00:00+00:00', profiles: { full_name: 'Lia, Bo' } },
