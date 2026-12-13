@@ -11,7 +11,7 @@ export function askPrivacyAck(profile) {
   overlay.innerHTML = `<div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="privacyAckTitle">
     <p class="label">i tuoi dati</p>
     <h3 class="heading-lg" id="privacyAckTitle" style="font-size:22px;">Informativa privacy</h3>
-    <p class="text-dim" style="margin-top:10px; line-height:1.6;">Qui trovi appuntamenti, esercizi e messaggi, compresi dati sulla tua salute. Prima di continuare leggi <a href="privacy.html" target="_blank" rel="noopener">come vengono trattati</a>.</p>
+    <p class="text-dim" style="margin-top:10px; line-height:1.6;">Qui trovi appuntamenti, esercizi e messaggi, compresi dati sulla tua salute. Prima di continuare leggi <a href="privacy.html" target="_blank" rel="noopener" style="color:var(--text); text-decoration:underline;">come vengono trattati</a>.</p>
     <p class="auth-error" role="alert"></p>
     <button type="button" class="btn btn-primary" style="margin-top:16px;">Ho letto l'informativa</button>
   </div>`;
