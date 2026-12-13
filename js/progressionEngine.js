@@ -29,6 +29,18 @@ export function currentPhase(exercises, now = new Date()) {
 }
 
 // Riassume i segnali recenti di paziente e fisioterapista.
+// «No», «niente di nuovo», «tutto bene» non sono sintomi. Si scarta solo una risposta fatta
+// tutta di queste parole e che nega o rassicura: nel dubbio è un sintomo («Ho problemi»).
+const EMPTY_WORDS = new Set('no non ho ci sono c è niente nulla nessun nessuno nessuna nuovo nuovi nuove novità di sintomo sintomi problema problemi particolare particolari da segnalare tutto ok bene grazie a posto per ora'.split(' '));
+const REASSURING = new Set('no non niente nulla nessun nessuno nessuna tutto ok bene posto grazie'.split(' '));
+export function isSymptom(text) {
+  const t = String(text || '').trim().toLowerCase();
+  if (t.length <= 3) return false;
+  if (/\bnon (tutto |molto )?(bene|ok|a posto)/.test(t)) return true;
+  const words = t.split(/[^a-zàèéìòù]+/).filter(Boolean);
+  return !(words.every((w) => EMPTY_WORDS.has(w)) && words.some((w) => REASSURING.has(w)));
+}
+
 export function readSignals({ checkins = [], efforts = [], sessions = [] }, now = new Date()) {
   const daily = checkins.filter((c) => c.kind === 'giornaliero' && age(now, c.created_at) <= 14)
     .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
@@ -37,7 +49,7 @@ export function readSignals({ checkins = [], efforts = [], sessions = [] }, now 
   const last3 = daily.slice(0, 3);
   const symptom = daily.filter((c) => age(now, c.created_at) <= 7)
     .map((c) => String(c.answers?.nuovi_sintomi || '').trim())
-    .find((t) => t.length > 3 && !/^(no|nessun|niente|nulla)/i.test(t)) || null;
+    .find(isSymptom) || null;
   const session = sessions.filter((s) => age(now, s.created_at) <= 21)
     .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0] || null;
   const recentPains = daily.filter((c) => age(now, c.created_at) <= 7).map((c) => Number(c.answers?.dolore_oggi) / 10).filter((v) => !Number.isNaN(v));
@@ -122,10 +134,10 @@ export function suggest(input, now = new Date()) {
   const { phase, days } = currentPhase(exercises, now);
   const s = readSignals(input, now);
   const out = [];
-  const week = now.toISOString().slice(0, 10);
-
   // 1. Sicurezza: se qualcosa non va, niente avanzamenti.
   const reasons = [];
+  const painHigh = (s.painNow != null && s.painNow >= 7) || (s.painLast3 != null && s.painLast3 >= 6)
+    || (s.painLast3 != null && s.painBefore3 != null && s.painLast3 - s.painBefore3 >= 2);
   if (s.painNow != null && s.painNow >= 7) reasons.push(`l'ultimo dolore riferito è ${fmt(s.painNow)}/10`);
   else if (s.painLast3 != null && s.painLast3 >= 6) reasons.push(`il dolore degli ultimi giorni è in media ${fmt(s.painLast3)}/10`);
   else if (s.painLast3 != null && s.painBefore3 != null && s.painLast3 - s.painBefore3 >= 2) reasons.push(`il dolore è salito da ${fmt(s.painBefore3)} a ${fmt(s.painLast3)} su 10`);
@@ -134,9 +146,12 @@ export function suggest(input, now = new Date()) {
   if (s.session?.swelling) reasons.push('nell\'ultima seduta c\'era gonfiore');
   if (s.session?.decision === 'ridurre') reasons.push('hai indicato di ridurre il carico');
   const stop = reasons.length > 0;
+  // Un motivo nuovo cambia la chiave, così la proposta torna anche se era stata chiusa.
+  const why = [painHigh ? 'dolore' : '', s.worse >= 2 ? 'peggio' : '',
+    s.symptom ? s.symptom.slice(0, 40) : '', s.session?.swelling ? 'gonfiore' : ''].filter(Boolean).join('|');
   if (stop) {
     out.push({
-      key: `stop:${s.session?.created_at || ''}:${week}`, kind: 'attenzione',
+      key: `stop:${s.session?.created_at || ''}:${why}`, kind: 'attenzione',
       title: 'Rallentiamo un momento',
       text: `Meglio non aumentare: ${reasons.join(', ')}. Proporrei di togliere una serie dagli esercizi più pesanti e risentirlo tra qualche giorno${s.symptom ? ', dopo averlo rivalutato' : ''}.`,
       studies: ['silbernagel2007', ...(phase === 'acuta' ? ['dubois2020'] : []), 'soligard2016'],
@@ -167,7 +182,7 @@ export function suggest(input, now = new Date()) {
   if (s.skipped >= 2 && active.length > 4) {
     const order = [...active].sort((a, b) => CLINICAL_PHASES.indexOf(b.phase) - CLINICAL_PHASES.indexOf(a.phase));
     out.push({
-      key: `simplify:${week}`, kind: 'semplifica',
+      key: 'simplify', kind: 'semplifica',
       title: 'Semplifichiamo il programma',
       text: `Negli ultimi check-in ha saltato gli esercizi ${s.skipped} volte e ne ha ${active.length} in programma. Ne terrei 4, i più utili adesso, e gli altri in riserva. Chiedigli anche cosa lo blocca.`,
       studies: ['jack2010'],
@@ -231,7 +246,7 @@ export function suggest(input, now = new Date()) {
       }
     } else if (next && timeOk && s.dataPoints < 3) {
       out.push({
-        key: `data:${phase}:${week}`, kind: 'dati',
+        key: `data:${phase}`, kind: 'dati',
         title: 'Mi serve un tuo riscontro',
         text: `È nella fase ${PHASE_NAME[phase]} da ${days} giorni ma ho pochi dati recenti. Dopo la prossima seduta tocca «Com'è andata» (bastano tre tocchi), o chiedigli di segnare gli esercizi.`,
         studies: [],
@@ -240,7 +255,7 @@ export function suggest(input, now = new Date()) {
     }
     if (phase === 'ritorno') {
       out.push({
-        key: `rts:${week}`, kind: 'mantieni',
+        key: 'rts', kind: 'mantieni',
         title: 'Criteri per il ritorno allo sport',
         text: isAcl(protocolId)
           ? 'Dopo il crociato: meglio non prima di 9 mesi dall\'intervento, con forza del quadricipite e test di salto almeno al 90% dell\'altro lato, niente gonfiore e fiducia nel ginocchio.'

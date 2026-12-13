@@ -85,6 +85,13 @@ function occurrenceDays(ev, last) {
   const out = [];
   const weekday = (day) => (day + 4) % 7; // 1/1/1970 era giovedi'
   const d0 = new Date(first * DAY);
+  // BYDAY nel mese: «MO» è ogni lunedì, «1MO» il primo, «-1FR» l'ultimo venerdì.
+  const onByday = (day) => {
+    const d = new Date(day * DAY);
+    const nth = Math.ceil(d.getUTCDate() / 7);
+    const fromEnd = -Math.ceil((new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate() - d.getUTCDate() + 1) / 7);
+    return byday.some((b) => { const m = b.match(/^([+-]?\d)?(\w\w)$/); return m && m[2] === WD[weekday(day)] && (!m[1] || +m[1] === nth || +m[1] === fromEnd); });
+  };
   for (let day = first; day <= end && out.length < count; day += 1) {
     const d = new Date(day * DAY);
     let hit = false;
@@ -92,14 +99,23 @@ function occurrenceDays(ev, last) {
     else if (r.FREQ === 'WEEKLY') {
       const week = Math.floor((day + 3) / 7) - Math.floor((first + 3) / 7); // settimane da lunedi'
       hit = week % interval === 0 && (byday ? byday.includes(WD[weekday(day)]) : weekday(day) === weekday(first));
+    } else if (r.FREQ === 'MONTHLY' && r.BYSETPOS && byday) {
+      // es. «ultimo giorno lavorativo»: tra i giorni ammessi del mese si prendono solo le posizioni chieste
+      const months = (d.getUTCFullYear() - d0.getUTCFullYear()) * 12 + d.getUTCMonth() - d0.getUTCMonth();
+      if (months % interval === 0) {
+        const set = [];
+        const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+        for (let n = 1; n <= last; n += 1) {
+          const x = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), n) / DAY;
+          if (onByday(x)) set.push(x);
+        }
+        hit = r.BYSETPOS.split(',').some((p) => set[+p > 0 ? +p - 1 : set.length + +p] === day);
+      }
     } else if (r.FREQ === 'MONTHLY') {
       const months = (d.getUTCFullYear() - d0.getUTCFullYear()) * 12 + d.getUTCMonth() - d0.getUTCMonth();
       if (months % interval === 0) {
-        if (byday) {
-          const nth = Math.ceil(d.getUTCDate() / 7);
-          const fromEnd = -Math.ceil((new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate() - d.getUTCDate() + 1) / 7);
-          hit = byday.some((b) => { const m = b.match(/^(-?\d)?(\w\w)$/); return m && m[2] === WD[weekday(day)] && (!m[1] || +m[1] === nth || +m[1] === fromEnd); });
-        } else hit = d.getUTCDate() === Number(r.BYMONTHDAY || d0.getUTCDate());
+        if (byday) hit = onByday(day);
+        else hit = d.getUTCDate() === Number(r.BYMONTHDAY || d0.getUTCDate());
       }
     } else if (r.FREQ === 'YEARLY') {
       hit = d.getUTCMonth() === d0.getUTCMonth() && d.getUTCDate() === d0.getUTCDate() && (d.getUTCFullYear() - d0.getUTCFullYear()) % interval === 0;
@@ -192,11 +208,18 @@ export const uidFor = ([a, b]) => `cal:${new Date(a).toISOString()}_${new Date(b
 
 // Cosa cambiare in agenda: occupied = righe non nate dal calendario, existing = quelle nate dal calendario.
 export function plan({ busy, occupied, existing, skipped, from }) {
-  const wanted = hourly(subtract(busy, occupied)).filter(([a]) => a >= from);
+  const free = subtract(busy, occupied);
+  const wanted = hourly(free).filter(([a]) => a >= from);
+  // Un ritaglio sotto i 15 minuti lasciato da una prenotazione resta finché il calendario è occupato.
+  const shortAndBusy = (e) => {
+    const a = Date.parse(e.slot_start);
+    const b = Date.parse(e.slot_end);
+    return b - a < 15 * 60000 && free.some(([s, t]) => s <= a && t >= b);
+  };
   const wantedIds = new Set(wanted.map(uidFor));
   const have = new Set(existing.map((e) => e.closure_uid));
   return {
-    remove: existing.filter((e) => !wantedIds.has(e.closure_uid)).map((e) => e.id),
+    remove: existing.filter((e) => !wantedIds.has(e.closure_uid) && !shortAndBusy(e)).map((e) => e.id),
     add: wanted.filter((w) => !have.has(uidFor(w)) && !skipped.has(uidFor(w)))
       .map((w) => ({ patient_id: null, status: 'chiuso', slot_start: new Date(w[0]).toISOString(), slot_end: new Date(w[1]).toISOString(), closure_uid: uidFor(w) })),
   };

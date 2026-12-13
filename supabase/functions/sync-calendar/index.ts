@@ -41,6 +41,16 @@ async function all<T>(q: PromiseLike<{ data: T[] | null; error: unknown }>) {
   return data || [];
 }
 
+// Tutte le righe, a pagine: il server ne restituisce al massimo 1000 per richiesta.
+async function paged(query: () => any) {
+  const rows: any[] = [];
+  for (let page = 0; ; page += 1) {
+    const part = await all<any>(query().order('id').range(page * 1000, page * 1000 + 999));
+    rows.push(...part);
+    if (part.length < 1000) return rows;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST' || !(await allowed(req))) return json({ error: 'non autorizzato' }, 401);
@@ -54,8 +64,12 @@ Deno.serve(async (req) => {
     let added = 0;
     let removed = 0;
     // Ogni studio ha i suoi calendari e la sua agenda (senza la colonna studio_id c'è un solo gruppo).
-    const studios = [...new Set(feeds.map((f) => f.studio_id))];
+    // Contano anche gli studi con ore chiuse da un calendario ormai scollegato: vanno riaperte.
+    const closed = await paged(() => db.from('appointments').select('*').not('closure_uid', 'is', null).gt('slot_end', iso(from)));
+    const studios = [...new Set([...feeds, ...closed].map((f) => f.studio_id))];
     if (!studios.length) studios.push(undefined);
+    // Le riaperture a mano valgono al massimo per i 60 giorni letti: le vecchie si cancellano.
+    await db.from('calendar_skips').delete().lt('created_at', iso(now - 90 * 86400000));
     const skips = await all<any>(db.from('calendar_skips').select('*'));
     for (const studio of studios) {
       const busy: number[][] = [];
@@ -71,10 +85,11 @@ Deno.serve(async (req) => {
         }
         await db.from('calendar_feeds').update({ last_sync: new Date().toISOString(), last_error: error }).eq('id', feed.id);
       }
-      let query = db.from('appointments').select('id, slot_start, slot_end, closure_uid')
-        .in('status', ['richiesto', 'confermato', 'chiuso']).gt('slot_end', iso(from)).lt('slot_start', iso(to));
-      if (studio) query = query.eq('studio_id', studio);
-      const rows = await all<any>(query.limit(5000));
+      const rows = await paged(() => {
+        const query = db.from('appointments').select('id, slot_start, slot_end, closure_uid')
+          .in('status', ['richiesto', 'confermato', 'chiuso']).gt('slot_end', iso(from)).lt('slot_start', iso(to));
+        return studio ? query.eq('studio_id', studio) : query;
+      });
       const skipped = new Set(skips.filter((r) => r.studio_id === studio).map((r) => r.closure_uid));
       const changes = plan({
         busy,

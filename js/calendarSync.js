@@ -1,6 +1,7 @@
-// Chiusura automatica dell'agenda dai calendari (Google, Apple, Outlook): si incolla una
-// volta l'indirizzo segreto iCal e il server aggiorna le ore ogni 30 minuti.
+// Calendari e agenda, nei due versi: le ore occupate nei calendari (Google, Apple, Outlook)
+// si chiudono da sole, e le sedute si vedono nei calendari con l'indirizzo iCal del sito.
 import { supabase } from './supabaseClient.js';
+import { SUPABASE_URL } from './config.js';
 import { qs, escapeHtml, showToast } from './ui.js';
 import { render as renderAgenda } from './agenda.js';
 
@@ -26,6 +27,9 @@ function build() {
     </details>
     <button type="button" class="btn btn-ghost btn-small" id="calNow" style="margin-top:14px;">Aggiorna ora</button>
     <p id="calStatus" role="status" class="text-dim" style="font-size:13px; margin-top:10px;"></p>
+    <h3 class="heading-lg" style="font-size:18px; margin-top:22px;">Le sedute nei tuoi calendari</h3>
+    <p class="text-dim" style="font-size:13px; line-height:1.6; margin:8px 0 12px;">Apple Calendar, Google Calendar e Notion Calendar mostrano le sedute del sito con nome e iniziale del cognome. Chi ha l'indirizzo le può leggere: non condividerlo.</p>
+    <div id="calExport"></div>
   </div>`;
   overlay.addEventListener('click', (e) => { if (e.target === overlay || e.target.closest('.modal-close')) overlay.style.display = 'none'; });
   document.body.appendChild(overlay);
@@ -74,6 +78,39 @@ async function sync() {
   renderAgenda();
 }
 
+// Indirizzo iCal del sito: i due pulsanti aprono direttamente l'iscrizione nel calendario.
+async function exportSection() {
+  const box = qs('#calExport');
+  const { data, error } = await supabase.from('calendar_export').select('token').order('created_at', { ascending: false }).limit(1);
+  if (error) { box.innerHTML = '<p class="text-dim">Non riesco a leggere l\'indirizzo.</p>'; return; }
+  if (!data.length) {
+    box.innerHTML = '<button type="button" class="btn btn-primary btn-small" data-cal-new>Crea l\'indirizzo</button>';
+  } else {
+    const https = `${SUPABASE_URL}/functions/v1/calendar-feed?t=${data[0].token}`;
+    const webcal = https.replace(/^https:/, 'webcal:');
+    box.innerHTML = `<div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a class="btn btn-primary btn-small" href="${webcal}">Aggiungi ad Apple Calendar</a>
+      <a class="btn btn-primary btn-small" href="https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}" target="_blank" rel="noopener">Aggiungi a Google e Notion</a>
+      <button type="button" class="btn btn-ghost btn-small" data-cal-copy>Copia indirizzo</button>
+      <button type="button" class="btn btn-ghost btn-small" data-cal-new>Cambia indirizzo</button></div>
+      <p class="text-dim" style="font-size:12px; margin-top:8px;">Apple aggiorna ogni 15 minuti circa; Google può impiegare diverse ore.</p>`;
+    box.querySelector('[data-cal-copy]').onclick = async () => {
+      try { await navigator.clipboard.writeText(https); showToast('Indirizzo copiato.', 'ok'); }
+      catch { showToast('Non riesco a copiarlo.', 'error'); }
+    };
+  }
+  box.querySelector('[data-cal-new]').onclick = async () => {
+    if (data.length) {
+      if (!window.confirm('Cambiare indirizzo? I calendari già collegati smetteranno di aggiornarsi.')) return;
+      const { error: delErr } = await supabase.from('calendar_export').delete().not('id', 'is', null);
+      if (delErr) { showToast('Non riesco a cambiarlo.', 'error'); return; }
+    }
+    const { error: insErr } = await supabase.from('calendar_export').insert({});
+    if (insErr) showToast('Non riesco a crearlo.', 'error');
+    await exportSection();
+  };
+}
+
 // Il pulsante sta accanto a quello dei turni (visibile solo al titolare).
 export function wireCalendarSync() {
   const anchor = qs('#shiftSyncOpenBtn');
@@ -89,5 +126,6 @@ export function wireCalendarSync() {
     overlay.style.display = 'flex';
     qs('#calStatus').textContent = '';
     list();
+    exportSection();
   };
 }
