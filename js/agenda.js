@@ -464,6 +464,54 @@ async function openApptDetail(entry) {
   qs('#apptTreatmentText').value = note?.treatment_text || '';
   qs('#apptPriceInput').value = entry.price != null ? entry.price : '';
   qs('#apptDetailOverlay').style.display = 'flex';
+  renderApptRecap(entry);
+}
+
+// Riepilogo del paziente dentro l'appuntamento: poche righe da leggere dal telefono
+// prima della seduta (com'è andata l'ultima volta, il piano, gli esercizi). Il resto
+// resta nella scheda completa.
+const short = (t, n) => { const s = String(t || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+
+async function renderApptRecap(entry) {
+  const box = qs('#apptRecap');
+  if (!box) return;
+  const pid = entry.patient_id;
+  if (!pid) { box.innerHTML = ''; return; }
+  box.innerHTML = '<p class="text-dim ar-loading">Carico la scheda…</p>';
+  const before = ['confermato', 'chiuso'];
+  const [prof, proto, notes, ex, last, done] = await Promise.all([
+    supabase.from('profiles').select('care_status, sessions_total').eq('id', pid).maybeSingle(),
+    supabase.from('patient_protocol').select('protocol_text').eq('patient_id', pid).maybeSingle(),
+    supabase.from('patient_private_notes').select('notes_text').eq('patient_id', pid).maybeSingle(),
+    supabase.from('patient_exercises').select('name, sets, reps, load').eq('patient_id', pid).order('sort_order'),
+    supabase.from('appointments').select('id, slot_start').eq('patient_id', pid).lt('slot_start', entry.slot_start)
+      .in('status', before).order('slot_start', { ascending: false }).limit(1).maybeSingle(),
+    supabase.from('appointments').select('id', { count: 'exact', head: true }).eq('patient_id', pid).lt('slot_start', entry.slot_start).in('status', before),
+  ]);
+  if (activeApptEntry !== entry) return;                     // nel frattempo è stato aperto un altro appuntamento
+  const lastNote = last.data ? await fetchTreatmentNote(last.data.id) : null;
+  if (activeApptEntry !== entry) return;
+
+  const p = prof.data || {}, n = (done.count || 0) + 1;
+  const status = CARE_LABELS[p.care_status] || '';
+  const exercises = ex.data || [];
+  const rows = [];
+  rows.push(`<div class="ar-head">${status ? `<b>${escapeHtml(status)}</b> · ` : ''}seduta n. ${n}${p.sessions_total ? ` di ${p.sessions_total}` : ''}</div>`);
+  if (lastNote?.treatment_text) rows.push(`<div class="ar-row"><span class="ar-k">Ultima volta · ${escapeHtml(new Date(last.data.slot_start).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }))}</span>${escapeHtml(short(lastNote.treatment_text, 200))}</div>`);
+  if (proto.data?.protocol_text) rows.push(`<div class="ar-row"><span class="ar-k">Piano</span>${escapeHtml(short(proto.data.protocol_text, 160))}</div>`);
+  if (exercises.length) rows.push(`<details class="ar-more"><summary>Esercizi a casa · ${exercises.length}</summary><ul>${exercises.map((e) => {
+    const dose = [e.sets && e.reps ? `${e.sets}×${e.reps}` : (e.sets || e.reps || ''), e.load || ''].filter(Boolean).join(' · ');
+    return `<li>${escapeHtml(e.name)}${dose ? ` <span class="text-dim">${escapeHtml(dose)}</span>` : ''}</li>`;
+  }).join('')}</ul></details>`);
+  if (notes.data?.notes_text) rows.push(`<details class="ar-more"><summary>Note private</summary><p>${escapeHtml(short(notes.data.notes_text, 600))}</p></details>`);
+  if (rows.length === 1) rows.push('<div class="ar-row text-dim">Nessuna scheda ancora: aprila per scrivere piano ed esercizi.</div>');
+  rows.push('<button type="button" class="btn btn-ghost btn-small" id="apptOpenPatientBtn">Apri scheda completa</button>');
+  box.innerHTML = rows.join('');
+  qs('#apptOpenPatientBtn').onclick = async () => {
+    closeApptDetail();
+    const { openPatient } = await import('./patients.js');
+    openPatient(pid);
+  };
 }
 
 function closeApptDetail() {
