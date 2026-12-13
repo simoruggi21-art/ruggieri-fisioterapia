@@ -1061,3 +1061,14 @@ html.light-theme ::placeholder{color:#5B6A72; opacity:1;}
 .ex-fig .fx-num{fill:#fff;}
 .ex-fig .fx-acc{stroke-width:3;}
 .ex-fig .fx-mouth{fill:none; stroke:#8a4a3c; stroke-width:.9; stroke-linecap:round;}
+
+/* Riepilogo paziente dentro l'appuntamento (agenda staff) */
+.appt-recap{overflow-wrap:anywhere;margin-top:14px;padding:12px 14px;border:1px solid var(--line, rgba(127,127,127,.25));border-radius:12px;font-size:14px;line-height:1.45;display:flex;flex-direction:column;gap:8px;}
+.appt-recap:empty{display:none;}
+.appt-recap .ar-head{font-size:13px;}
+.appt-recap .ar-k{display:block;font-size:11.5px;letter-spacing:.02em;text-transform:uppercase;color:var(--text-dimmer);margin-bottom:2px;}
+.appt-recap .ar-more summary{cursor:pointer;font-size:13.5px;font-weight:500;padding:4px 0;}
+.appt-recap .ar-more ul{margin:4px 0 0 18px;padding:0;}
+.appt-recap .ar-more li{margin:2px 0;}
+.appt-recap .ar-more p{margin:4px 0 0;white-space:pre-line;}
+.appt-recap .btn{align-self:flex-start;margin-top:2px;}
