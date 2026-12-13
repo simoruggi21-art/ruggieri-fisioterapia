@@ -10,6 +10,7 @@ import { protocolFocus, evidenceByRegion, regionByProtocol, regionPrinciples, re
 import { progressionLibrary } from './progressionLibrary.js';
 import { milestonesForCategory } from './milestoneLibrary.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+import { renderAdvisor, openWhy } from './progressionUI.js';
 
 let activePatientId = null;
 
@@ -422,6 +423,11 @@ export async function renderDetail(p, hasUnread) {
     </div>
 
     <div class="record-block">
+      <div class="rb-title">Cosa suggerisco adesso</div>
+      <div id="advisorBlock"></div>
+    </div>
+
+    <div class="record-block">
       <div class="rb-title">Percorso di avanzamento</div>
       <p class="rb-sub">Sposta il traguardo quando il paziente lo raggiunge — nessun calcolo automatico, la valutazione resta tua.</p>
       <div id="milestoneTimeline"></div>
@@ -531,6 +537,7 @@ export async function renderDetail(p, hasUnread) {
                 <div style="min-width:0;">
                   <div style="font-weight:500; font-size:13.5px;">${escapeHtml(ex.name)}</div>
                   <div class="text-dim" style="font-size:12.5px; margin-top:3px;">${exerciseHowHtml(ex)}</div>
+                  <button type="button" class="adv-link" style="font-size:12.5px;" data-why-ex="${escapeHtml(ex.name)}">Perché questo esercizio?</button>
                 </div>
                 <div style="display:flex; gap:6px; flex-shrink:0; align-items:center;">
                   <select data-phase-exercise="${ex.id}" aria-label="Fase" style="font-size:12px; padding:3px 6px; max-width:120px;">
@@ -600,6 +607,8 @@ export async function renderDetail(p, hasUnread) {
   };
 
   wireCarePlan(p);
+  renderAdvisor(qs('#advisorBlock'), p.id, { onChanged: () => render() });
+  detail.querySelectorAll('[data-why-ex]').forEach((b) => { b.onclick = () => openWhy(b.dataset.whyEx, selectedProtocolLibraryId); });
   drawGuidedPath(p.id, qs('#guidedProtocolSelect').value, exercises);
   qs('#guidedProtocolSelect').addEventListener('change', (e) => drawGuidedPath(p.id, e.target.value, exercises));
   drawGuidedPath(p.id, qs('#preventionSelect').value, exercises, '#preventionPhases');
@@ -1171,26 +1180,36 @@ export async function renderOwnExercises() {
         </div>
         ${doneToday
           ? `<span style="color:var(--ok); font-size:13px; white-space:nowrap;">✓ Fatto oggi alle ${new Date(ex.last_done_at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}</span>`
-          : ex.prevention_protocol
-            ? `<div class="effort-pick"><span class="text-dim">Fatto oggi? Com'era:</span>
-                <button class="btn btn-ghost btn-small" data-mark-done="${ex.id}" data-effort="1">Facile</button>
-                <button class="btn btn-ghost btn-small" data-mark-done="${ex.id}" data-effort="2">Giusto</button>
-                <button class="btn btn-ghost btn-small" data-mark-done="${ex.id}" data-effort="3">Impegnativo</button></div>`
-            : `<button class="btn btn-ghost btn-small" data-mark-done="${ex.id}" style="white-space:nowrap; flex-shrink:0;">Segna come fatto oggi</button>`}
+          : `<div class="effort-pick" data-rate="${ex.id}"><span class="text-dim">Fatto oggi? Com'era:</span>
+                <button class="btn btn-ghost btn-small" data-effort="1">Facile</button>
+                <button class="btn btn-ghost btn-small" data-effort="2">Giusto</button>
+                <button class="btn btn-ghost btn-small" data-effort="3">Impegnativo</button></div>`}
       </div>
+      <button type="button" class="adv-link" style="font-size:13px;" data-why-own="${escapeHtml(ex.name)}">Perché lo faccio?</button>
     </div>`;
   }).join('')}
   `).join('');
   target.querySelectorAll('[data-own-view]').forEach((b) => { b.onclick = () => { ownView = b.dataset.ownView; renderOwnExercises(); }; });
-  target.querySelectorAll('[data-mark-done]').forEach((btn) => {
-    btn.onclick = () => markExerciseDone(btn.dataset.markDone, btn.dataset.effort ? Number(btn.dataset.effort) : null);
+  target.querySelectorAll('[data-rate]').forEach((box) => {
+    box.querySelectorAll('[data-effort]').forEach((btn) => {
+      btn.onclick = () => askPain(box, box.dataset.rate, Number(btn.dataset.effort));
+    });
   });
+  if (target.querySelector('[data-why-own]')) {
+    const protocol = await fetchProtocol(session.user.id);
+    target.querySelectorAll('[data-why-own]').forEach((b) => { b.onclick = () => openWhy(b.dataset.whyOwn, protocol?.protocol_library_id || null, { forPatient: true }); });
+  }
 }
 
-async function markExerciseDone(exerciseId, effort = null) {
-  const { error } = effort
-    ? await supabase.rpc('mark_exercise_done_effort', { exercise_id: exerciseId, effort })
-    : await supabase.rpc('mark_exercise_done', { exercise_id: exerciseId });
+// Secondo tocco: quanto ha fatto male. Serve al fisioterapista per scegliere se cambiare.
+function askPain(box, exerciseId, effort) {
+  box.innerHTML = `<span class="text-dim">E il dolore mentre lo facevi?</span>
+    ${[[0, 'Niente'], [2, 'Lieve'], [5, 'Medio'], [7, 'Forte']].map(([v, l]) => `<button class="btn btn-ghost btn-small" data-pain="${v}">${l}</button>`).join('')}`;
+  box.querySelectorAll('[data-pain]').forEach((b) => { b.onclick = () => markExerciseDone(exerciseId, effort, Number(b.dataset.pain)); });
+}
+
+async function markExerciseDone(exerciseId, effort, pain) {
+  const { error } = await supabase.rpc('mark_exercise_done_effort', { exercise_id: exerciseId, effort, pain });
   if (error) { showToast('Errore nell\'aggiornamento.', 'error'); return; }
   showToast('Esercizio segnato come fatto oggi.', 'ok');
   await renderOwnExercises();

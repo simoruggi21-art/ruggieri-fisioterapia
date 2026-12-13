@@ -1,0 +1,24 @@
+/* Suggerimenti di avanzamento e "Perché questo esercizio" */
+.adv-headline{font-size:15px; margin:4px 0 12px;}
+.adv-card{border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:10px; padding:12px 14px; margin-bottom:10px; line-height:1.55; font-size:14px;}
+.adv-card.adv-attenzione{border-left-color:var(--warn);}
+.adv-card.adv-avanza, .adv-card.adv-aumenta{border-left-color:var(--ok);}
+.adv-card p{margin:0 0 6px;}
+.adv-title{font-weight:600; font-size:14.5px;}
+.adv-actions{display:flex; gap:8px; flex-wrap:wrap; margin:8px 0 4px;}
+.adv-why summary{cursor:pointer; font-size:13px; color:var(--accent); padding:4px 0;}
+.adv-studies{margin:6px 0 0; padding-left:18px;}
+.adv-studies li{margin-bottom:10px;}
+.adv-studies a{color:var(--text); text-decoration:underline; text-underline-offset:2px;}
+.adv-studies span.text-dim{display:block; font-size:12px;}
+.adv-studies p{margin:3px 0 0; font-size:13px;}
+.adv-small{font-size:12.5px;}
+.adv-k{font-size:11.5px; letter-spacing:.03em; text-transform:uppercase; color:var(--text-dim); margin:12px 0 5px !important;}
+.adv-link{background:none; border:0; padding:0; color:var(--accent); font:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:2px;}
+.adv-chips{display:flex; gap:6px; flex-wrap:wrap;}
+.adv-chip{min-width:44px; min-height:38px; padding:6px 12px; border-radius:20px; border:1px solid var(--line); background:transparent; color:var(--text); cursor:pointer; font:inherit; font-size:13.5px;}
+.adv-chip.on{background:var(--accent); border-color:var(--accent); color:#17140F;}
+.adv-note{width:100%; margin:14px 0 10px;}
+.modal-box.adv-modal{max-width:560px; line-height:1.6; font-size:14px;}
+.adv-modal p{margin:0 0 8px;}
+.adv-modal svg{max-width:100%; height:auto;}
