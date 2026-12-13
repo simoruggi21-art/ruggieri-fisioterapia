@@ -461,6 +461,7 @@ async function openApptDetail(entry) {
   qs('#apptDetailTitle').textContent = entry.profiles?.full_name || 'Paziente';
   qs('#apptDetailMeta').textContent = formatDateTime(entry.slot_start);
   const note = await fetchTreatmentNote(entry.id);
+  if (activeApptEntry !== entry) return;                     // nel frattempo è stato aperto un altro appuntamento
   qs('#apptTreatmentText').value = note?.treatment_text || '';
   qs('#apptPriceInput').value = entry.price != null ? entry.price : '';
   qs('#apptDetailOverlay').style.display = 'flex';
@@ -474,7 +475,7 @@ const short = (t, n) => { const s = String(t || '').replace(/\s+/g, ' ').trim();
 
 async function renderApptRecap(entry) {
   const box = qs('#apptRecap');
-  if (!box) return;
+  if (!box || activeApptEntry !== entry) return;
   const pid = entry.patient_id;
   if (!pid) { box.innerHTML = ''; return; }
   box.innerHTML = '<p class="text-dim ar-loading">Carico la scheda…</p>';
@@ -492,11 +493,16 @@ async function renderApptRecap(entry) {
   const lastNote = last.data ? await fetchTreatmentNote(last.data.id) : null;
   if (activeApptEntry !== entry) return;
 
-  const p = prof.data || {}, n = (done.count || 0) + 1;
+  // Una lettura fallita non va spacciata per "nessun dato": il numero della seduta
+  // compare solo se il conteggio è riuscito, e in caso di errore lo si dice.
+  const failed = [prof, proto, notes, ex, last, done].some((r) => r.error);
+  const p = prof.data || {};
+  const n = !done.error && done.count != null ? done.count + 1 : null;
   const status = CARE_LABELS[p.care_status] || '';
   const exercises = ex.data || [];
   const rows = [];
-  rows.push(`<div class="ar-head">${status ? `<b>${escapeHtml(status)}</b> · ` : ''}seduta n. ${n}${p.sessions_total ? ` di ${p.sessions_total}` : ''}</div>`);
+  const seduta = n != null ? `seduta n. ${n}${p.sessions_total ? ` di ${p.sessions_total}` : ''}` : (p.sessions_total ? `piano di ${p.sessions_total} sedute` : '');
+  rows.push(`<div class="ar-head">${[status ? `<b>${escapeHtml(status)}</b>` : '', seduta].filter(Boolean).join(' · ')}</div>`);
   if (lastNote?.treatment_text) rows.push(`<div class="ar-row"><span class="ar-k">Ultima volta · ${escapeHtml(new Date(last.data.slot_start).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }))}</span>${escapeHtml(short(lastNote.treatment_text, 200))}</div>`);
   if (proto.data?.protocol_text) rows.push(`<div class="ar-row"><span class="ar-k">Piano</span>${escapeHtml(short(proto.data.protocol_text, 160))}</div>`);
   if (exercises.length) rows.push(`<details class="ar-more"><summary>Esercizi a casa · ${exercises.length}</summary><ul>${exercises.map((e) => {
@@ -504,7 +510,8 @@ async function renderApptRecap(entry) {
     return `<li>${escapeHtml(e.name)}${dose ? ` <span class="text-dim">${escapeHtml(dose)}</span>` : ''}</li>`;
   }).join('')}</ul></details>`);
   if (notes.data?.notes_text) rows.push(`<details class="ar-more"><summary>Note private</summary><p>${escapeHtml(short(notes.data.notes_text, 600))}</p></details>`);
-  if (rows.length === 1) rows.push('<div class="ar-row text-dim">Nessuna scheda ancora: aprila per scrivere piano ed esercizi.</div>');
+  if (failed) rows.push('<div class="ar-row text-dim">Alcuni dati non si sono caricati: aprili dalla scheda completa.</div>');
+  else if (rows.length === 1) rows.push('<div class="ar-row text-dim">Nessuna scheda ancora: aprila per scrivere piano ed esercizi.</div>');
   rows.push('<button type="button" class="btn btn-ghost btn-small" id="apptOpenPatientBtn">Apri scheda completa</button>');
   box.innerHTML = rows.join('');
   qs('#apptOpenPatientBtn').onclick = async () => {
