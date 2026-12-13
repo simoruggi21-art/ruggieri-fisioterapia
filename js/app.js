@@ -12,6 +12,7 @@ import * as checkin from './checkin.js';
 import * as blog from './blog.js';
 import * as aiAssistant from './aiAssistant.js';
 import * as shiftSync from './shiftSync.js';
+import { wireCalendarSync } from './calendarSync.js';
 import * as contactRequests from './contactRequests.js';
 import { initCookieBanner, reopenCookieBanner } from './cookieConsent.js';
 import { initTheme, wireThemeTrigger, promptThemeIfUnset } from './theme.js';
@@ -357,6 +358,7 @@ function wireStaticControls() {
   wireClick('weekNextBtn', () => agenda.changeWeek(1));
   wireClick('weekTodayBtn', () => agenda.resetWeek());
   wireClick('closeTodayBtn', () => agenda.closeToday());
+  wireCalendarSync();
   wireClick('shiftSyncOpenBtn', () => { shiftSync.resetShiftSync(); qs('#shiftSyncOverlay').style.display = 'flex'; });
   wireClick('shiftSyncCloseBtn', () => { qs('#shiftSyncOverlay').style.display = 'none'; });
   wireClick('shiftSyncDoneBtn', () => { qs('#shiftSyncOverlay').style.display = 'none'; });
