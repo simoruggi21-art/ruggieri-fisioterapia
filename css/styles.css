@@ -1037,3 +1037,13 @@ html.light-theme ::placeholder{color:#5B6A72; opacity:1;}
 .week-day-head{font-weight:600; font-size:14px; display:flex; justify-content:space-between;}
 .week-day-head span{color:var(--text-dim); font-weight:400;}
 .week-day ul{margin:8px 0 0; padding-left:18px; font-size:13.5px; line-height:1.7;}
+
+/* Figure degli esercizi: vestiti, capelli, ombra */
+.ex-fig .fx-tee,.ex-fig .fx-teef{fill:none; stroke-linecap:round;}
+.ex-fig .fx-tee{stroke:#3f7d74;}
+.ex-fig .fx-teef{stroke:#346a62;}
+.ex-fig .fx-shoe,.ex-fig .fx-shoef{fill:none; stroke-linecap:round;}
+.ex-fig .fx-shoe{stroke:#2b303a;}
+.ex-fig .fx-shoef{stroke:#474d59;}
+.ex-fig .fx-hair{fill:#4a3228; stroke:#4a3228; stroke-width:1; stroke-linejoin:round;}
+.ex-fig .fx-shadow{fill:rgba(60,70,90,.09); stroke:none;}

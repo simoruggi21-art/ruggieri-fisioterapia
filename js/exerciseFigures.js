@@ -71,6 +71,11 @@ function body(p) {
     const ps = ws.map((w, i) => part([pts[i], pts[i + 1]], w, far));
     return ps.map((q) => q.ol).join('') + ps.map((q) => q.fl).join('');
   };
+  // Vestiti: maglia sul busto e sulla spalla, scarpe ai piedi.
+  const stripe = (p1, p2, w, cls) => `<line class="${cls}" x1="${n1(p1[0])}" y1="${n1(p1[1])}" x2="${n1(p2[0])}" y2="${n1(p2[1])}" stroke-width="${n1(w)}"/>`;
+  const along = (p1, p2, t) => [p1[0] + (p2[0] - p1[0]) * t, p1[1] + (p2[1] - p1[1]) * t];
+  const sleeve = (a, far) => (a ? stripe(a[0], along(a[0], a[1], 0.55), 9.6, far ? 'fx-teef' : 'fx-tee') : '');
+  const shoe = (l, far) => (l && l[3] ? stripe(along(l[2], l[3], -0.15), l[3], 7.6, far ? 'fx-shoef' : 'fx-shoe') : '');
   const armSvg = (a, far) => (a ? chain(a, [8.6, 7], far) + `<circle class="fx-olf" cx="${n1(a[2][0])}" cy="${n1(a[2][1])}" r="${far ? 4.6 : 5}"/><circle class="${far ? 'fx-skf0' : 'fx-sk0'}" cx="${n1(a[2][0])}" cy="${n1(a[2][1])}" r="${far ? 3.4 : 3.8}"/>` : '');
   const legSvg = (l, far) => (l ? chain(l, [13, 9.5, 5.6], far) : '');
   const midT = [(j.pelvis[0] + j.sh[0]) / 2, (j.pelvis[1] + j.sh[1]) / 2];
@@ -80,11 +85,18 @@ function body(p) {
   const pelvisCap = `<circle class="fx-sh0" cx="${n1(j.pelvis[0])}" cy="${n1(j.pelvis[1])}" r="8.6"/>`;
   const mark = (p.hl || []).map((h) => hlSvg(h, j, p)).join('');
   let s = '';
-  s += armSvg(aF, true) + legSvg(lF, true);
+  s += armSvg(aF, true) + sleeve(aF, true) + legSvg(lF, true) + shoe(lF, true);
   s += trunk + neckSvg;
-  s += legSvg(lN, false) + shorts(lF, hF) + pelvisCap + shorts(lN, hN);
+  s += stripe(along(j.pelvis, j.sh, 0.3), j.sh, 17.4, 'fx-tee');
+  s += legSvg(lN, false) + shorts(lF, hF) + pelvisCap + shorts(lN, hN) + shoe(lN, false);
   s += `<ellipse class="fx-head" cx="${n1(j.head[0])}" cy="${n1(j.head[1])}" rx="7.4" ry="8.4" transform="rotate(${n1(-(hd - 90))} ${n1(j.head[0])} ${n1(j.head[1])})"/>`;
-  s += armSvg(aN, false);
+  const hp = (a, r = 8.6) => pt(j.head, r, a);
+  const [h1, h2] = p.front ? [hd - 75, hd + 75] : [hd - 30, hd + 140];
+  const start = hp(h1);
+  const end = hp(h2);
+  const inner = hp(p.front ? hd : hd + 55, 3.2);
+  s += `<path class="fx-hair" d="M${n1(start[0])},${n1(start[1])} A8.6,8.6 0 0 0 ${n1(end[0])},${n1(end[1])} Q${n1(inner[0])},${n1(inner[1])} ${n1(start[0])},${n1(start[1])} Z"/>`;
+  s += armSvg(aN, false) + sleeve(aN, false);
   s += mark;
   return { s, j };
 }
@@ -1165,13 +1177,36 @@ al("prev-hip-9090", "generale-stretching-adduttori", []);
 for (const id of Object.keys(D)) { if (HL[id]) D[id].forEach((f) => { if (f.pose) f.pose.hl = HL[id]; }); }
 
 // ------------------------------------------------------------- rendering
-function frameSvg(f, offset) {
-  let inner = '';
-  if (f.plan) inner = drawPlan(f);
-  else {
-    const { s, j } = body(f.pose);
-    inner = (f.extra ? f.extra(j) : '') + s;
+function frameParts(f) {
+  if (f.plan) return { drawing: drawPlan(f), extra: '', body: '', points: null };
+  const { s, j } = body(f.pose);
+  const points = [j.head, j.sh, j.pelvis, j.handN, j.handF, j.elbowN, j.elbowF, j.kneeN, j.kneeF, j.footN, j.footF].filter(Boolean);
+  return { drawing: '', extra: f.extra ? f.extra(j) : '', body: s, points };
+}
+
+// Senza attrezzi intorno (e quindi senza rischio di tagliarli) la figura si ingrandisce
+// quanto lo spazio permette: stessa scala e stesso centro per le due posizioni.
+function zoomFor(parts) {
+  if (parts.some((p) => !p.points || p.extra)) return null;
+  const all = parts.flatMap((p) => p.points);
+  const xs = all.map((p) => p[0]);
+  const min = Math.min(...xs);
+  const max = Math.max(...xs);
+  const top = Math.min(...all.map((p) => p[1])) - 10;
+  const k = Math.min(1.45, 168 / (max - min + 18), (G - 18) / Math.max(1, G - top));
+  return k > 1.08 ? { k, cx: (min + max) / 2 } : null;
+}
+
+function frameSvg(p, offset, zoom) {
+  let shadow = '';
+  if (p.points) {
+    const xs = p.points.map((q) => q[0]);
+    const min = Math.min(...xs);
+    const max = Math.max(...xs);
+    shadow = `<ellipse class="fx-shadow" cx="${n1((min + max) / 2)}" cy="${G + 2}" rx="${n1((max - min) / 2 + 9)}" ry="4"/>`;
   }
+  let inner = shadow + p.drawing + p.extra + p.body;
+  if (zoom) inner = `<g transform="translate(100,${G + 2}) scale(${n1(zoom.k * 10) / 10}) translate(${n1(-zoom.cx)},${-(G + 2)})">${inner}</g>`;
   return `<g transform="translate(${offset},0)"><line class="fx-floor" x1="6" y1="${G + 2}" x2="194" y2="${G + 2}"/>${inner}</g>`;
 }
 
@@ -1179,7 +1214,9 @@ export function figureSvg(id, label) {
   const frames = D[id];
   if (!frames) return '';
   const two = frames.length > 1;
-  const parts = frames.map((f, i) => frameSvg(f, two ? i * 200 : 100)).join('');
+  const drawn = frames.map(frameParts);
+  const zoom = zoomFor(drawn);
+  const parts = drawn.map((p, i) => frameSvg(p, two ? i * 200 : 100, zoom)).join('');
   const sep = two ? '<line class="fx-sep" x1="200" y1="14" x2="200" y2="150"/><text class="fx-num" x="10" y="16">1</text><text class="fx-num" x="210" y="16">2</text>' : '';
   return `<svg class="ex-fig" viewBox="0 0 400 160" role="img" aria-label="${(label || 'Esercizio').replace(/"/g, '&quot;')}: ${two ? 'posizione di partenza e posizione finale' : 'posizione'}" xmlns="http://www.w3.org/2000/svg">${parts}${sep}</svg>`;
 }
