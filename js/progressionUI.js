@@ -7,6 +7,7 @@ import { exerciseLibrary, exerciseDose, bumpDose, phaseLabel } from './exerciseL
 import { figureHtmlForName } from './exerciseFigures.js';
 import { suggest, whyExercise, currentPhase } from './progressionEngine.js';
 import { studies, studyUrl } from './studies.js';
+import { isReserve } from './schedule.js';
 
 const byId = new Map(exerciseLibrary.map((e) => [e.id, e]));
 const since = (d) => new Date(Date.now() - d * 86400000).toISOString();
@@ -107,7 +108,7 @@ async function applyAction(patientId, action, exercises) {
   }
   if (action.type === 'reduce') {
     const { phase } = currentPhase(exercises);
-    const heavy = exercises.filter((e) => e.phase === phase && /^\d+$/.test(String(e.sets || '')) && Number(e.sets) > 1);
+    const heavy = exercises.filter((e) => !isReserve(e) && e.phase === phase && /^\d+$/.test(String(e.sets || '')) && Number(e.sets) > 1);
     for (const e of heavy) {
       const res = await table().update({ sets: bumpDose(e.sets, -1) }).eq('id', e.id);
       if (res.error) return res;
@@ -208,6 +209,7 @@ export async function renderAdvisor(container, patientId, { onChanged } = {}) {
       b.disabled = true;
       const res = await applyAction(patientId, s.action, data.exercises);
       if (res?.error) { b.disabled = false; showToast('Non sono riuscito ad applicare la modifica.', 'error'); return; }
+      if (s.action.type === 'reduce' && !res.changed) { b.disabled = false; showToast('Nessuna serie da togliere: riduci tu carico o ripetizioni.', 'error'); return; }
       await supabase.from('progression_dismissed').upsert({ patient_id: patientId, key: s.key, until: new Date(Date.now() + 14 * 86400000).toISOString() });
       showToast(APPLY_DONE[s.action.type], 'ok');
       redraw();

@@ -92,6 +92,18 @@ function occurrenceDays(ev, last) {
     else if (r.FREQ === 'WEEKLY') {
       const week = Math.floor((day + 3) / 7) - Math.floor((first + 3) / 7); // settimane da lunedi'
       hit = week % interval === 0 && (byday ? byday.includes(WD[weekday(day)]) : weekday(day) === weekday(first));
+    } else if (r.FREQ === 'MONTHLY' && r.BYSETPOS && byday) {
+      // es. «ultimo giorno lavorativo»: tra i giorni ammessi del mese si prendono solo le posizioni chieste
+      const months = (d.getUTCFullYear() - d0.getUTCFullYear()) * 12 + d.getUTCMonth() - d0.getUTCMonth();
+      if (months % interval === 0) {
+        const set = [];
+        const last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+        for (let n = 1; n <= last; n += 1) {
+          const x = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), n) / DAY;
+          if (byday.includes(WD[weekday(x)])) set.push(x);
+        }
+        hit = r.BYSETPOS.split(',').some((p) => set[+p > 0 ? +p - 1 : set.length + +p] === day);
+      }
     } else if (r.FREQ === 'MONTHLY') {
       const months = (d.getUTCFullYear() - d0.getUTCFullYear()) * 12 + d.getUTCMonth() - d0.getUTCMonth();
       if (months % interval === 0) {

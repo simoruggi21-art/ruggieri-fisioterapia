@@ -47,3 +47,13 @@ test('rieseguito non cambia nulla', () => {
   assert.deepEqual([again.add.length, again.remove.length], [0, 0]);
 });
 console.log(`${n} prove superate`);
+
+// BYSETPOS: «ultimo giorno lavorativo del mese» chiude un solo giorno
+{
+  const ics = 'BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:x\r\nDTSTART:20261130T090000\r\nDTEND:20261130T100000\r\nRRULE:FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1\r\nEND:VEVENT\r\nEND:VCALENDAR';
+  const found = busyIntervals(ics, { from: Date.parse('2026-12-01T00:00:00Z'), to: Date.parse('2027-01-01T00:00:00Z') });
+  const { strict: check } = await import('node:assert');
+  check.equal(found.length, 1);
+  check.equal(new Date(found[0][0]).toISOString(), '2026-12-31T08:00:00.000Z');
+  console.log('calendario: BYSETPOS superata');
+}

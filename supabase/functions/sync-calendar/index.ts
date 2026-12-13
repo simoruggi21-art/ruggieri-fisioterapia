@@ -54,8 +54,12 @@ Deno.serve(async (req) => {
     let added = 0;
     let removed = 0;
     // Ogni studio ha i suoi calendari e la sua agenda (senza la colonna studio_id c'è un solo gruppo).
-    const studios = [...new Set(feeds.map((f) => f.studio_id))];
+    // Contano anche gli studi con ore chiuse da un calendario ormai scollegato: vanno riaperte.
+    const closed = await all<any>(db.from('appointments').select('*').not('closure_uid', 'is', null).gt('slot_end', iso(from)));
+    const studios = [...new Set([...feeds, ...closed].map((f) => f.studio_id))];
     if (!studios.length) studios.push(undefined);
+    // Le riaperture a mano valgono al massimo per i 60 giorni letti: le vecchie si cancellano.
+    await db.from('calendar_skips').delete().lt('created_at', iso(now - 90 * 86400000));
     const skips = await all<any>(db.from('calendar_skips').select('*'));
     for (const studio of studios) {
       const busy: number[][] = [];

@@ -1197,7 +1197,13 @@ export async function renderOwnExercises() {
   target.querySelectorAll('[data-own-view]').forEach((b) => { b.onclick = () => { ownView = b.dataset.ownView; renderOwnExercises(); }; });
   target.querySelectorAll('[data-rate]').forEach((box) => {
     box.querySelectorAll('[data-effort]').forEach((btn) => {
-      btn.onclick = () => askPain(box, box.dataset.rate, Number(btn.dataset.effort));
+      btn.onclick = async () => {
+        // Si salva al primo tocco: se non risponde sul dolore l'esercizio risulta comunque fatto.
+        const effort = Number(btn.dataset.effort);
+        btn.disabled = true;
+        if (await saveExerciseDone(box.dataset.rate, effort, null)) askPain(box, box.dataset.rate, effort);
+        else btn.disabled = false;
+      };
     });
   });
   if (target.querySelector('[data-why-own]')) {
@@ -1208,14 +1214,19 @@ export async function renderOwnExercises() {
 
 // Secondo tocco: quanto ha fatto male. Serve al fisioterapista per scegliere se cambiare.
 function askPain(box, exerciseId, effort) {
-  box.innerHTML = `<span class="text-dim">E il dolore mentre lo facevi?</span>
+  box.innerHTML = `<span class="text-dim">Segnato. E il dolore mentre lo facevi?</span>
     ${[[0, 'Niente'], [2, 'Lieve'], [5, 'Medio'], [7, 'Forte']].map(([v, l]) => `<button class="btn btn-ghost btn-small" data-pain="${v}">${l}</button>`).join('')}`;
   box.querySelectorAll('[data-pain]').forEach((b) => { b.onclick = () => markExerciseDone(exerciseId, effort, Number(b.dataset.pain)); });
 }
 
-async function markExerciseDone(exerciseId, effort, pain) {
+async function saveExerciseDone(exerciseId, effort, pain) {
   const { error } = await supabase.rpc('mark_exercise_done_effort', { exercise_id: exerciseId, effort, pain });
-  if (error) { showToast('Errore nell\'aggiornamento.', 'error'); return; }
+  if (error) showToast('Errore nell\'aggiornamento.', 'error');
+  return !error;
+}
+
+async function markExerciseDone(exerciseId, effort, pain) {
+  if (!(await saveExerciseDone(exerciseId, effort, pain))) return;
   showToast('Esercizio segnato come fatto oggi.', 'ok');
   await renderOwnExercises();
 }

@@ -91,3 +91,12 @@ test('perché: ogni esercizio dei percorsi ha obiettivo e la gran parte almeno u
   assert.ok(with0.length / used.length < 0.35);
 });
 console.log(`${n} prove superate`);
+
+// sintomi: le risposte vuote non fermano, «Non riesco…» sì
+{
+  const { isSymptom } = await import('../js/progressionEngine.js');
+  const { strict: check } = await import('node:assert');
+  for (const t of ['no', 'No, niente di nuovo', 'non ho nulla di particolare', 'nessuno', 'tutto bene, grazie']) check.equal(isSymptom(t), false, t);
+  for (const t of ['Non riesco ad appoggiare il piede', 'non sto bene', 'non bene', 'Notte insonne per il dolore', 'formicolio alla mano', 'nessuna forza nel braccio']) check.equal(isSymptom(t), true, t);
+  console.log('sintomi: prove superate');
+}
