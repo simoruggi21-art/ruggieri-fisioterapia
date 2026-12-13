@@ -1177,6 +1177,20 @@ al("prev-hip-9090", "generale-stretching-adduttori", []);
 for (const id of Object.keys(D)) { if (HL[id]) D[id].forEach((f) => { if (f.pose) f.pose.hl = HL[id]; }); }
 
 // ------------------------------------------------------------- rendering
+// Aggiunte di dicembre 2026
+def('muscolo-nordic-hamstring',
+  fr({ pelvis: [90, G - 30], torso: 90, legs: [[270, 180], [270, 180]], arms: [[300, 20], null], hl: ['quadricipite'] }, () => box(52, 16, 9)),
+  fr({ pelvis: [109.3, G - 23], torso: 50, legs: [[230, 180], [230, 180]], arms: [[300, 20], null], hl: ['quadricipite'] }, (j) => box(52, 16, 9) + arrow([j.sh[0] - 2, j.sh[1] - 18], [j.sh[0] + 14, j.sh[1] - 6])));
+def('caviglia-calf-soleo-seduto',
+  fr(seat(92, { legs: [[0, 270], [0, 270]], arms: [[300, 340], null], hl: ['polpaccio'] }), (j) => chair(92) + dumb([j.kneeN[0] - 4, j.kneeN[1] - 9])),
+  fr(seat(92, { legs: [[6, 276], [6, 276]], arms: [[302, 345], null], hl: ['polpaccio'] }), (j) => chair(92) + dumb([j.kneeN[0] - 4, j.kneeN[1] - 9]) + up([j.footN[0] + 4, G - 2])));
+def('caviglia-eccentrico-gradino',
+  fr({ pelvis: [100, G - 75], torso: 90, legs: [[270, 270], [270, 270]], arms: [[282, 285], null], hl: ['polpaccio'] }, () => box(66, 36, 14)),
+  fr({ pelvis: [100, G - 68], torso: 90, legs: [[270, 270], [250, 230]], arms: [[282, 285], null], hl: ['polpaccio'] }, (j) => box(66, 36, 14) + arrow([j.footN[0] - 12, G - 26], [j.footN[0] - 12, G - 12])));
+def('equilibrio-y-balance',
+  fr({ pelvis: [100, G - 54], torso: 84, legs: [[292, 252], [322, 318]], arms: [[330, 340], [210, 200]] }, () => target(158, G - 8)),
+  fr({ pelvis: [100, G - 54], torso: 72, legs: [[292, 252], [228, 222]], arms: [[350, 0], [210, 200]] }, () => target(42, G - 8)));
+
 function frameParts(f) {
   if (f.plan) return { drawing: drawPlan(f), extra: '', body: '', points: null };
   const { s, j } = body(f.pose);

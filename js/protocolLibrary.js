@@ -27,6 +27,22 @@ export const protocolLibrary = [
     'Per chi pratica judo o lotta. Spalla (proiezioni e cadute), collo, ginocchio, anca e presa; allenamento della caduta (ukemi) e della forza di presa.\nFasi: mobilità e attivazione, stretching, rinforzo strutturale, mantenimento; tre livelli (basso, medio, alto) con passaggio proposto quando gli esercizi risultano facili.'},
   {id:'prev-sport-boxe', category:'Prevenzione sportiva', label:'Boxe e kickboxing', text:
     'Per chi fa boxe, kickboxing o muay thai. Polso e mano, spalla (spinta dei colpi), collo, rotazione del tronco, caviglia e piede.\nFasi: mobilità e attivazione, stretching, rinforzo strutturale, mantenimento; tre livelli (basso, medio, alto) con passaggio proposto quando gli esercizi risultano facili.'},
+  {id:'prev-sport-karate', category:'Prevenzione sportiva', label:"Karate", text:
+    "Per chi pratica karate (kumite e kata). Anche e adduttori per i calci, ischiocrurali, caviglia e piede scalzo, ginocchio negli arresti, core e spalla.\nFasi: mobilità e attivazione, stretching, rinforzo strutturale, mantenimento; tre livelli (basso, medio, alto) con passaggio proposto quando gli esercizi risultano facili."},
+  {id:'prev-sport-pallamano', category:'Prevenzione sportiva', label:"Pallamano", text:
+    "Per chi gioca a pallamano. Spalla da lancio, ginocchio (salti e cambi di direzione), caviglia, core.\nFasi: mobilità e attivazione, stretching, rinforzo strutturale, mantenimento; tre livelli (basso, medio, alto) con passaggio proposto quando gli esercizi risultano facili."},
+  {id:'prev-sport-golf', category:'Prevenzione sportiva', label:"Golf", text:
+    "Per chi gioca a golf. Rotazione di torace e anche, zona lombare, gomito e polso.\nFasi: mobilità e attivazione, stretching, rinforzo strutturale, mantenimento; tre livelli (basso, medio, alto) con passaggio proposto quando gli esercizi risultano facili."},
+  {id:'prev-sport-danza', category:'Prevenzione sportiva', label:"Danza", text:
+    "Per chi fa danza. Piede e caviglia, polpaccio, anca, controllo del ginocchio ed equilibrio.\nFasi: mobilità e attivazione, stretching, rinforzo strutturale, mantenimento; tre livelli (basso, medio, alto) con passaggio proposto quando gli esercizi risultano facili."},
+  {id:'prev-sport-canottaggio', category:'Prevenzione sportiva', label:"Canottaggio e canoa", text:
+    "Per canottaggio, canoa e kayak. Zona lombare, anca, scapole e spalla.\nFasi: mobilità e attivazione, stretching, rinforzo strutturale, mantenimento; tre livelli (basso, medio, alto) con passaggio proposto quando gli esercizi risultano facili."},
+  {id:'prev-sport-atletica', category:'Prevenzione sportiva', label:"Atletica: velocità e salti", text:
+    "Per velocisti e saltatori. Ischiocrurali, polpaccio e tendine d'Achille, ginocchio, piede.\nFasi: mobilità e attivazione, stretching, rinforzo strutturale, mantenimento; tre livelli (basso, medio, alto) con passaggio proposto quando gli esercizi risultano facili."},
+  {id:'prev-sport-scherma', category:'Prevenzione sportiva', label:"Scherma", text:
+    "Per chi fa scherma. Affondo (ginocchio e adduttori), caviglia, polso e spalla dell'arma.\nFasi: mobilità e attivazione, stretching, rinforzo strutturale, mantenimento; tre livelli (basso, medio, alto) con passaggio proposto quando gli esercizi risultano facili."},
+  {id:'prev-sport-ginnastica', category:'Prevenzione sportiva', label:"Ginnastica artistica e ritmica", text:
+    "Per ginnaste e ginnasti. Polso, spalla, zona lombare, caviglia e atterraggi.\nFasi: mobilità e attivazione, stretching, rinforzo strutturale, mantenimento; tre livelli (basso, medio, alto) con passaggio proposto quando gli esercizi risultano facili."},
   {id:'prev-sport-mma-bjj', category:'Prevenzione sportiva', label:'MMA e jiu-jitsu brasiliano', text:
     'Per chi fa MMA o jiu-jitsu brasiliano. Collo, spalla, anca (guardia), ginocchio e presa; mobilità d\'anca e di colonna per lavorare da terra.\nFasi: mobilità e attivazione, stretching, rinforzo strutturale, mantenimento; tre livelli (basso, medio, alto) con passaggio proposto quando gli esercizi risultano facili.'},
   {id:'prev-sport-trekking', category:'Prevenzione sportiva', label:'Trekking ed escursionismo con zaino', text:
