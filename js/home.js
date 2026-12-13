@@ -7,6 +7,7 @@ import { todayId, isScheduledOn, isReserve } from './schedule.js';
 import { progressionLibrary } from './progressionLibrary.js';
 import { protocolLibrary } from './protocolLibrary.js';
 import { exerciseLibrary, exerciseDose } from './exerciseLibrary.js';
+import { patientsToReview } from './progressionUI.js';
 
 const CARE_LABELS = { in_valutazione: 'In valutazione', in_trattamento: 'In trattamento', in_pausa: 'In pausa', terminato: 'Percorso concluso' };
 const HIGH_PAIN = 70;
@@ -128,7 +129,7 @@ async function loadStaffData() {
   const { start, end } = dayRange();
   const sinceIso = new Date(Date.now() - 7 * 86400000).toISOString();
 
-  const [today, pending, unread, requests, treat, checkins, progress] = await Promise.all([
+  const [today, pending, unread, requests, treat, checkins, progress, advice] = await Promise.all([
     safe(async () => (await supabase.from('appointments').select('id, patient_id, slot_start, status, profiles(full_name)')
       .in('status', ['confermato', 'richiesto']).gte('slot_start', start.toISOString()).lt('slot_start', end.toISOString()).order('slot_start')).data || [], []),
     safe(async () => (await supabase.from('appointments').select('id', { count: 'exact', head: true }).eq('status', 'richiesto').gte('slot_start', new Date().toISOString())).count || 0, 0),
@@ -175,8 +176,13 @@ async function loadStaffData() {
     safe(async () => (await supabase.from('prevention_progressions')
       .select('id, patient_id, protocol_id, from_level, to_level, ratings, easy_share, created_at, profiles(full_name)')
       .eq('status', 'in_attesa').order('created_at')).data || [], []),
+    safe(async () => {
+      const { data } = await supabase.from('profiles').select('id, full_name')
+        .eq('role', 'patient').in('care_status', ['in_valutazione', 'in_trattamento']);
+      return patientsToReview(data || []);
+    }, []),
   ]);
-  return { today, pending, unread, requests, treat, checkins, progress };
+  return { today, pending, unread, requests, treat, checkins, progress, advice };
 }
 
 function staffWidgets(d) {
@@ -206,6 +212,13 @@ function staffWidgets(d) {
           return `<li class="home-remind-row">${patientButton(p.id, p.full_name)}<span class="home-remind-info">${lines.join('')}</span>${skip}</li>`;
         }).join('')}</ul>`
         : '<p class="home-sub">Nessun promemoria: tutti i pazienti in trattamento sono a posto.</p>',
+    },
+    {
+      id: 'advice', title: 'Percorsi da rivedere', wide: true,
+      html: d.advice.length
+        ? `<ul class="home-list">${d.advice.map((a) => `<li>${patientButton(a.patient.id, a.patient.full_name)}<span class="home-tag ${a.first.kind === 'attenzione' || a.first.kind === 'sostituisci' ? 'high' : 'confermato'}">${escapeHtml(a.first.title)}</span>${a.count > 1 ? `<span class="home-sub">+ ${a.count - 1}</span>` : ''}</li>`).join('')}</ul>`
+        : '<p class="home-sub">Nessuna proposta in attesa: i percorsi vanno avanti come previsto.</p>',
+      tone: d.advice.some((a) => a.first.kind === 'attenzione') ? 'attention' : '',
     },
     {
       id: 'progress', title: 'Prevenzione: passaggi di livello da confermare', wide: true,

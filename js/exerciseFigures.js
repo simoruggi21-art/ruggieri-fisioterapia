@@ -27,6 +27,31 @@ function ik(from, to, fwd = true, l1 = L.th, l2 = L.sh) {
 const legsTo = (pelvis, a1, a2, fwd = true) => [ik(pelvis, a1, fwd), ik(pelvis, a2 || [a1[0] - 5, a1[1]], fwd)];
 
 // ------------------------------------------------------------------ corpo
+// Forme di base del disegno (angoli in radianti, y verso l'alto).
+const xy = (p) => `${n1(p[0])},${n1(p[1])}`;
+const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const angle = (a, b) => Math.atan2(a[1] - b[1], b[0] - a[0]);
+const off = (p, a, d) => [p[0] + d * Math.cos(a), p[1] - d * Math.sin(a)];
+const circlePath = (c, r) => `M${n1(c[0] - r)},${n1(c[1])} a${n1(r)},${n1(r)} 0 1 0 ${n1(2 * r)},0 a${n1(r)},${n1(r)} 0 1 0 ${n1(-2 * r)},0 Z`;
+// segmento affusolato tra due articolazioni
+function capsule(a, b, ra, rb) {
+  const d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (d <= Math.abs(ra - rb) + 0.2) return circlePath(a, Math.max(ra, rb));
+  const t = angle(a, b);
+  const al = Math.acos((ra - rb) / d);
+  return `M${xy(off(a, t + al, ra))} L${xy(off(b, t + al, rb))} A${n1(rb)},${n1(rb)} 0 ${2 * al > Math.PI ? 1 : 0} 1 ${xy(off(b, t - al, rb))} L${xy(off(a, t - al, ra))} A${n1(ra)},${n1(ra)} 0 ${2 * al < Math.PI ? 1 : 0} 1 ${xy(off(a, t + al, ra))} Z`;
+}
+// contorno morbido che passa per tutti i punti
+function smooth(points) {
+  const n = points.length;
+  let d = `M${xy(points[0])}`;
+  for (let i = 0; i < n; i++) {
+    const [p0, p1, p2, p3] = [-1, 0, 1, 2].map((k) => points[(i + k + n) % n]);
+    d += ` C${xy([p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6])} ${xy([p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6])} ${xy(p2)}`;
+  }
+  return d + ' Z';
+}
+
 function body(p) {
   const j = {};
   j.pelvis = p.pelvis;
@@ -34,16 +59,24 @@ function body(p) {
   const hd = p.headDir ?? p.torso;
   j.neck = pt(j.sh, L.ne, hd);
   j.head = pt(j.neck, L.hr, hd);
-  const sN = p.front ? [j.sh[0] + 8, j.sh[1]] : j.sh;
-  const sF = p.front ? [j.sh[0] - 8, j.sh[1]] : j.sh;
-  const hN = p.front ? [j.pelvis[0] + 5, j.pelvis[1]] : j.pelvis;
-  const hF = p.front ? [j.pelvis[0] - 5, j.pelvis[1]] : j.pelvis;
+  // roll: corpo di fronte ma sdraiato sul fianco, spalle e anche si spostano di traverso al busto
+  const aside = (c, d) => (p.roll ? off(c, rad(p.torso + 90), d) : [c[0] + d, c[1]]);
+  const sN = p.front ? aside(j.sh, p.roll ? 6 : 8) : j.sh;
+  const sF = p.front ? aside(j.sh, p.roll ? -6 : -8) : j.sh;
+  const hN = p.front ? aside(j.pelvis, 5) : j.pelvis;
+  const hF = p.front ? aside(j.pelvis, -5) : j.pelvis;
   const arm = (a, from) => {
     if (!a) return null;
     if (a.reach) {
-      const ang = deg(Math.atan2(from[1] - a.reach[1], a.reach[0] - from[0]));
-      const e = pt(from, L.ua, ang);
-      return [from, e, pt(e, L.fa, ang)];
+      // il gomito si piega quanto serve perché la mano arrivi sul punto; oltre la portata il braccio resta teso
+      const options = [true, false].map((bend) => {
+        const [a1, a2] = ik(from, a.reach, bend, L.ua, L.fa);
+        const e = pt(from, L.ua, a1);
+        return [from, e, pt(e, L.fa, a2)];
+      });
+      // di profilo il gomito va verso il basso, di fronte verso l'esterno
+      const score = ([, e]) => (p.front ? (from[0] >= j.sh[0] ? e[0] : -e[0]) : e[1]);
+      return score(options[0]) >= score(options[1]) ? options[0] : options[1];
     }
     const e = pt(from, L.ua, a[0]);
     return [from, e, pt(e, L.fa, a[1])];
@@ -61,46 +94,103 @@ function body(p) {
   j.handN = aN && aN[2]; j.elbowN = aN && aN[1]; j.handF = aF && aF[2];
   j.footN = lN && lN[2]; j.footF = lF && lF[2]; j.kneeN = lN && lN[1]; j.kneeF = lF && lF[1]; j.elbowF = aF && aF[1];
   j.shN = sN;
-  // Disegno: sagoma realistica a strati (contorno + riempimento), arti piu' larghi vicino al tronco.
-  const part = (a, w, far) => {
-    const [p1, p2] = a;
-    return { ol: `<line class="fx-ol" x1="${n1(p1[0])}" y1="${n1(p1[1])}" x2="${n1(p2[0])}" y2="${n1(p2[1])}" stroke-width="${n1(w + 2.6)}"/>`,
-      fl: `<line class="${far ? 'fx-skf' : 'fx-sk'}" x1="${n1(p1[0])}" y1="${n1(p1[1])}" x2="${n1(p2[0])}" y2="${n1(p2[1])}" stroke-width="${n1(w)}"/>` };
+  // Disegno anatomico: arti affusolati, busto sagomato, profilo del viso, vestiti e scarpe.
+  const side = !p.front;
+  const shape = (cls, ...ds) => ds.map((d) => `<path class="fx-o" d="${d}"/>`).join('') + ds.map((d) => `<path class="${cls}" d="${d}"/>`).join('');
+  const flat = (cls, d) => `<path class="${cls}" d="${d}"/>`;
+  // ombra leggera sul lato posteriore dell'arto, per dare volume
+  const shade = (a, b, ra, rb) => {
+    const back = angle(a, b) - Math.PI / 2;
+    return side ? flat('fx-shade', capsule(off(a, back, ra * 0.45), off(b, back, rb * 0.45), ra * 0.45, rb * 0.45)) : '';
   };
-  const chain = (pts, ws, far) => {
-    const ps = ws.map((w, i) => part([pts[i], pts[i + 1]], w, far));
-    return ps.map((q) => q.ol).join('') + ps.map((q) => q.fl).join('');
+  const legSvg = (l, far) => {
+    if (!l) return '';
+    const [hip, knee, ankle, toe] = l;
+    const skin = far ? 'fx-s2' : 'fx-s1';
+    const belly = off(lerp(knee, ankle, 0.34), angle(knee, ankle) - Math.PI / 2, side ? 1 : 0);
+    const thigh = side ? 7.4 : 6;
+    let out = shape(skin, capsule(hip, knee, thigh, 4.1), capsule(knee, belly, 4.3, 4.8), capsule(belly, ankle, 4.8, 2.5));
+    if (!far) out += shade(hip, knee, thigh, 4.1) + shade(knee, ankle, 4.6, 2.5);
+    out += shape(far ? 'fx-h2' : 'fx-h1', capsule(hip, lerp(hip, knee, 0.56), thigh + 0.5, side ? 5.8 : 5));
+    const dir = angle(ankle, toe);
+    const heel = off(ankle, dir + Math.PI, 2.4);
+    const down = Math.sin(dir + Math.PI / 2) < 0 ? dir + Math.PI / 2 : dir - Math.PI / 2;
+    out += shape(far ? 'fx-z2' : 'fx-z1', capsule(heel, toe, 3.7, 2.6));
+    out += `<path class="fx-sole" d="M${xy(off(heel, down, 3.3))} L${xy(off(toe, down, 2.3))}"/>`;
+    return out;
   };
-  const armSvg = (a, far) => (a ? chain(a, [8.6, 7], far) + `<circle class="fx-olf" cx="${n1(a[2][0])}" cy="${n1(a[2][1])}" r="${far ? 4.6 : 5}"/><circle class="${far ? 'fx-skf0' : 'fx-sk0'}" cx="${n1(a[2][0])}" cy="${n1(a[2][1])}" r="${far ? 3.4 : 3.8}"/>` : '');
-  const legSvg = (l, far) => (l ? chain(l, [13, 9.5, 5.6], far) : '');
-  const midT = [(j.pelvis[0] + j.sh[0]) / 2, (j.pelvis[1] + j.sh[1]) / 2];
-  const trunk = chain([j.pelvis, midT, j.sh], [17, 20], false);
-  const neckSvg = chain([j.sh, j.neck], [6.5], false);
-  const shorts = (l, hipP) => (l ? `<line class="fx-sh" x1="${n1(hipP[0])}" y1="${n1(hipP[1])}" x2="${n1(hipP[0] + (l[1][0] - hipP[0]) * 0.5)}" y2="${n1(hipP[1] + (l[1][1] - hipP[1]) * 0.5)}" stroke-width="14.5"/>` : '');
-  const pelvisCap = `<circle class="fx-sh0" cx="${n1(j.pelvis[0])}" cy="${n1(j.pelvis[1])}" r="8.6"/>`;
+  const armSvg = (a, far) => {
+    if (!a) return '';
+    const [from, elbow, hand] = a;
+    const skin = far ? 'fx-s2' : 'fx-s1';
+    const dir = angle(elbow, hand);
+    const wrist = lerp(elbow, hand, 0.82);
+    let out = shape(skin, capsule(from, elbow, 4.6, 3.2), capsule(elbow, wrist, 3.4, 2.1));
+    out += shape(skin, capsule(wrist, off(hand, dir, 2.6), 2.5, 1.9), capsule(wrist, off(hand, dir + 0.95, 2.6), 1.5, 1.1));
+    if (!far) out += shade(from, elbow, 4.6, 3.2);
+    out += shape(far ? 'fx-t2' : 'fx-t1', capsule(from, lerp(from, elbow, 0.56), 5.2, 4.1));
+    return out;
+  };
+  // busto: larghezze davanti e dietro lungo l'asse bacino-spalle
+  const axis = angle(j.pelvis, j.sh);
+  const at = (u, d, dir) => off(lerp(j.pelvis, j.sh, u), axis + dir, d);
+  const profile = side
+    ? [[-0.1, 4, 6], [0.04, 6.2, 8], [0.32, 5.6, 5.4], [0.68, 8.8, 7.4], [0.93, 6.6, 7], [1.1, 2.6, 3.6]]
+    : [[-0.1, 5, 5], [0.04, 7.8, 7.8], [0.32, 7, 7], [0.68, 10.4, 10.4], [0.95, 11.8, 11.8], [1.1, 5, 5]];
+  const slice = (from, to) => {
+    const rows = profile.slice(from, to);
+    return smooth([...rows.map(([u, f]) => at(u, f, -Math.PI / 2)), ...rows.slice().reverse().map(([u, , b]) => at(u, b, Math.PI / 2))]);
+  };
+  const hips = slice(0, 3);
+  const trunk = shape('fx-s1', slice(0, 6)) + flat('fx-h1', hips) + shape('fx-t1', slice(2, 6))
+    + (side ? flat('fx-shade', capsule(at(0.34, 3.4, Math.PI / 2), at(0.9, 4.2, Math.PI / 2), 2, 3)) : '');
+  // testa: coordinate locali (avanti, in alto) ruotate secondo l'inclinazione del capo
+  const fwd = rad(hd - 90);
+  const up = rad(hd);
+  const loc = (x, y) => [j.head[0] + x * Math.cos(fwd) + y * Math.cos(up), j.head[1] - x * Math.sin(fwd) - y * Math.sin(up)];
+  const outline = (list) => smooth(list.map(([x, y]) => loc(x, y)));
+  const neckSvg = shape('fx-s1', capsule(lerp(j.pelvis, j.sh, 0.96), j.head, 3.6, 3.1));
+  const eye = (x) => `<circle class="fx-eye" cx="${n1(loc(x, 0.6)[0])}" cy="${n1(loc(x, 0.6)[1])}" r="0.95"/>`;
+  const headSvg = side
+    ? shape('fx-s1', outline([[0, 8.4], [4.6, 7.2], [6.6, 3.6], [6.6, 1.4], [8.8, -1.2], [6.8, -2.2], [6.6, -3.8], [5.4, -6.6], [1.8, -7.4], [-2.6, -5.4], [-6.4, -2.6], [-7.6, 1.8], [-5.2, 6.6]]))
+      + flat('fx-r', outline([[5.6, 4.4], [5, 8], [0, 9.6], [-5.6, 8], [-8.6, 2.4], [-7.8, -3.2], [-4.8, -4.4], [-3.4, -1], [-1.4, 2.8], [2, 4.4]]))
+      + eye(4.6) + `<circle class="fx-ear" cx="${n1(loc(-1.6, -0.6)[0])}" cy="${n1(loc(-1.6, -0.6)[1])}" r="1.5"/>`
+    : shape('fx-s1', outline([[0, 8.6], [5, 6.8], [6.8, 2], [6.2, -2.6], [3.8, -6.4], [0, -7.8], [-3.8, -6.4], [-6.2, -2.6], [-6.8, 2], [-5, 6.8]]))
+      + flat('fx-r', outline([[-7.2, 0.6], [-6.8, 6.8], [0, 10], [6.8, 6.8], [7.2, 0.6], [5.4, 3.8], [1.6, 5.2], [-3, 5], [-5.6, 3]]))
+      + eye(2.6) + eye(-2.6)
+      + `<path class="fx-mouth" d="M${xy(loc(-2, -3.6))} Q${xy(loc(0, -4.8))} ${xy(loc(2, -3.6))}"/>`;
+
   const mark = (p.hl || []).map((h) => hlSvg(h, j, p)).join('');
+  const lower = (l) => (l ? shape('fx-h1', capsule(l[0], lerp(l[0], l[1], 0.56), 7.9, 5.8)) : '');
   let s = '';
-  s += armSvg(aF, true) + legSvg(lF, true);
-  s += trunk + neckSvg;
-  s += legSvg(lN, false) + shorts(lF, hF) + pelvisCap + shorts(lN, hN);
-  s += `<ellipse class="fx-head" cx="${n1(j.head[0])}" cy="${n1(j.head[1])}" rx="7.4" ry="8.4" transform="rotate(${n1(-(hd - 90))} ${n1(j.head[0])} ${n1(j.head[1])})"/>`;
-  s += armSvg(aN, false);
+  if (side) {
+    s += armSvg(aF, true) + legSvg(lF, true) + neckSvg + trunk + headSvg;
+    s += legSvg(lN, false) + flat('fx-h1', hips) + (lN ? '' : lower(lF)) + armSvg(aN, false);
+  } else {
+    s += legSvg(lF, false) + legSvg(lN, false) + neckSvg + trunk + armSvg(aF, false) + armSvg(aN, false) + headSvg;
+  }
   s += mark;
   return { s, j };
 }
 
-// Evidenziazione dei muscoli lavorati (rosso trasparente).
+// Evidenziazione dei muscoli lavorati (rosso trasparente), sagomata sul corpo.
 function hlSvg(name, j, p) {
-  const c = (pt0, r) => `<circle class="fx-hl" cx="${n1(pt0[0])}" cy="${n1(pt0[1])}" r="${r}"/>`;
-  const sg = (a, b, w) => `<line class="fx-hl fx-hll" x1="${n1(a[0])}" y1="${n1(a[1])}" x2="${n1(b[0])}" y2="${n1(b[1])}" stroke-width="${w}"/>`;
-  const mid = (a, b, t = 0.5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-  if (name === 'spalla') return c(j.shN || j.sh, 7) + (j.sh ? c([j.sh[0] - Math.cos(rad(p.torso)) * 6, j.sh[1] + Math.sin(rad(p.torso)) * 6], 5.5) : '');
-  if (name === 'core') return sg(mid(j.pelvis, j.sh, 0.12), mid(j.pelvis, j.sh, 0.7), 15);
-  if (name === 'gluteo') return c(j.pelvis, 10);
-  if (name === 'quadricipite' && j.kneeN) return sg(mid(j.pelvis, j.kneeN, 0.1), mid(j.pelvis, j.kneeN, 0.9), 11);
-  if (name === 'polpaccio' && j.kneeN && j.footN) return sg(mid(j.kneeN, j.footN, 0.15), mid(j.kneeN, j.footN, 0.8), 8);
-  if (name === 'collo') return sg(j.neck, j.sh, 9);
-  if (name === 'gomito' && j.elbowN) return c(j.elbowN, 7);
+  const red = (d) => `<path class="fx-hl" d="${d}"/>`;
+  const side = !p.front;
+  const front = Math.PI / 2;
+  const muscle = (a, b, t1, t2, r1, r2, dir, d) => {
+    const turn = angle(a, b) + dir;
+    const shift = side ? d : 0;
+    return red(capsule(off(lerp(a, b, t1), turn, shift), off(lerp(a, b, t2), turn, shift), r1, r2));
+  };
+  if (name === 'spalla') return muscle(j.shN || j.sh, j.elbowN || j.sh, 0, 0.32, 5, 3.4, 0, 0);
+  if (name === 'core') return muscle(j.pelvis, j.sh, 0.12, 0.62, side ? 3.8 : 5.4, side ? 4.6 : 6.4, -front, 2.6);
+  if (name === 'gluteo') return muscle(j.pelvis, j.sh, -0.02, 0.1, 5.6, 4.6, front, 3.2);
+  if (name === 'quadricipite' && j.kneeN) return muscle(j.pelvis, j.kneeN, 0.22, 0.86, 3.8, 2.7, front, 2.3);
+  if (name === 'ischiocrurali' && j.kneeN) return muscle(j.pelvis, j.kneeN, 0.22, 0.86, 3.8, 2.7, -front, 2.3);
+  if (name === 'polpaccio' && j.kneeN && j.footN) return muscle(j.kneeN, j.footN, 0.14, 0.55, 3.5, 2.2, -front, 2);
+  if (name === 'collo') return muscle(j.sh, j.neck, 0, 1, 3.4, 2.8, 0, 0);
+  if (name === 'gomito' && j.elbowN) return red(circlePath(j.elbowN, 4.6));
   return '';
 }
 
@@ -698,7 +788,8 @@ HL['anca-hip-airplane'] = ['gluteo'];
 def('anca-fire-hydrant', fr(quad(120), () => ''), fr(quad(120, { arms: [[270, 270], null] }), () => ''), );
 D['anca-fire-hydrant'][1] = fr({ ...quad(120), legs: [[225, 200], [270, 180]] }, (j) => arrow([j.pelvis[0] - 6, j.pelvis[1] + 2], [j.pelvis[0] - 6, j.pelvis[1] - 18]));
 HL['anca-fire-hydrant'] = ['gluteo'];
-const sidePl = (leg2) => ({ pelvis: [96, G - 14], torso: 163, legs: [[350, 350], leg2], arms: [[270, 340], null] });
+const sideBridge = (pelvisY, torso, leg2) => ({ front: true, roll: true, pelvis: [96, G - pelvisY], torso, legs: [[350, 350], leg2], arms: [[270, 355], { reach: [97, G - pelvisY - 10] }] });
+const sidePl = (leg2) => sideBridge(15, 163, leg2);
 def('anca-side-plank-abduzione', fr(sidePl([350, 350]), () => ''), fr(sidePl([22, 22]), () => ''));
 HL['anca-side-plank-abduzione'] = ['gluteo'];
 clone('anca-skater-jump', 'ginocchio-salto-laterale-bound', ['gluteo']);
@@ -832,10 +923,10 @@ HL['core-cat-camel'] = ['core']; al('lombare-multifido-quadrupedia', 'core-bird-
 const mck = (straight) => ({ pelvis: [128, G - 6], torso: straight ? 136 : 152, legs: [[0, 0], [0, 0]], arms: straight ? [[270, 270], null] : [[270, 180], null] });
 def('core-mckenzie', fr(mck(false), () => ''), fr(mck(true), () => ''));
 HL['core-mckenzie'] = ['core'];
-const sp = (leg2) => ({ pelvis: [96, G - 14], torso: 163, legs: [[350, 350], leg2], arms: [[270, 340], null] });
+const sp = (leg2) => sideBridge(15, 163, leg2);
 def('core-side-plank', fr(sp([350, 350]), () => ''), fr(sp([350, 350]), (j) => arrow([j.pelvis[0] + 4, j.pelvis[1] + 18], [j.pelvis[0] + 4, j.pelvis[1] + 4])));
 HL['core-side-plank'] = ['core']; al('bacino-rinforzo-quadrato-lombi', 'core-side-plank', ['core']);
-def('bacino-side-plank-ginocchia', fr({ pelvis: [96, G - 14], torso: 163, legs: [[345, 190], [345, 190]], arms: [[270, 340], null] }, () => ''), fr({ pelvis: [96, G - 18], torso: 160, legs: [[345, 190], [345, 190]], arms: [[270, 340], null] }, () => ''));
+def('bacino-side-plank-ginocchia', fr({ ...sideBridge(14, 163, [345, 190]), legs: [[345, 190], [345, 190]] }, () => ''), fr({ ...sideBridge(19, 160, [345, 190]), legs: [[345, 190], [345, 190]] }, () => ''));
 HL['bacino-side-plank-ginocchia'] = ['core'];
 const pallof = (ext) => stand(90, { arms: ext ? [[0, 0], [0, 0]] : [[288, 100], [292, 100]] });
 def('core-pallof-press', fr(pallof(false), (j) => wall(188) + band(j.handN, [188, j.handN[1]])), fr(pallof(true), (j) => wall(188) + band(j.handN, [188, j.handN[1]])));
@@ -861,14 +952,14 @@ HL['cervicale-mobilita-generale'] = ['collo'];
 def('cervicale-mobilita-generale', fr(cs({ headDir: 68 }), (j) => chair(80) + arrow([hd(j)[0] + 8, hd(j)[1] - 14], [hd(j)[0] + 14, hd(j)[1] + 4])), fr(cs({ headDir: 112 }), (j) => chair(80) + arrow([hd(j)[0] - 8, hd(j)[1] - 14], [hd(j)[0] - 14, hd(j)[1] + 4])));
 def('cervicale-retrazione-mento', fr(cs({ headDir: 76 }), () => chair(80)), fr(cs({ headDir: 94 }), (j) => chair(80) + arrow([hd(j)[0] + 8, hd(j)[1] - 14], [hd(j)[0] - 8, hd(j)[1] - 14])));
 const hand2head = (dx, dy, ar) => (j) => chair(80) + ar(j);
-def('cervicale-isometria-flessione', fr(cs({ arms: [{ reach: [88, G - 98] }, null] }), (j) => chair(80) + arrow([hd(j)[0] + 14, hd(j)[1] - 14], [hd(j)[0] + 6, hd(j)[1] - 14])), fr(cs({ arms: [{ reach: [88, G - 98] }, null] }), (j) => chair(80)));
-def('cervicale-isometria-estensione', fr(cs({ arms: [[100, 200], null] }), (j) => chair(80) + arrow([hd(j)[0] - 16, hd(j)[1] - 14], [hd(j)[0] - 6, hd(j)[1] - 14])), fr(cs({ arms: [[100, 200], null] }), () => chair(80)));
+def('cervicale-isometria-flessione', fr(cs({ arms: [{ reach: [88, G - 81] }, null] }), (j) => chair(80) + arrow([hd(j)[0] + 14, hd(j)[1] - 14], [hd(j)[0] + 6, hd(j)[1] - 14])), fr(cs({ arms: [{ reach: [88, G - 81] }, null] }), (j) => chair(80)));
+def('cervicale-isometria-estensione', fr(cs({ arms: [{ reach: [72, G - 79] }, null] }), (j) => chair(80) + arrow([hd(j)[0] - 16, hd(j)[1] - 14], [hd(j)[0] - 6, hd(j)[1] - 14])), fr(cs({ arms: [{ reach: [72, G - 79] }, null] }), () => chair(80)));
 const fHead = (hdn, o = {}) => front({ legs: [[262, 270], [278, 270]], headDir: hdn, arms: [[300, 300], [240, 240]], ...o });
-def('cervicale-isometria-laterale', fr(fHead(90, { arms: [{ reach: [112, G - 104] }, [240, 240]] }), (j) => arrow([j.head[0] + 18, j.head[1]], [j.head[0] + 10, j.head[1]])), fr(fHead(90, { arms: [[300, 300], { reach: [86, G - 104] }] }), (j) => arrow([j.head[0] - 18, j.head[1]], [j.head[0] - 10, j.head[1]])));
+def('cervicale-isometria-laterale', fr(fHead(90, { arms: [{ reach: [108, G - 110] }, [240, 240]] }), (j) => arrow([j.head[0] + 18, j.head[1]], [j.head[0] + 10, j.head[1]])), fr(fHead(90, { arms: [[300, 300], { reach: [92, G - 110] }] }), (j) => arrow([j.head[0] - 18, j.head[1]], [j.head[0] - 10, j.head[1]])));
 def('cervicale-stretching-trapezio', fr(fHead(90), () => ''), fr(fHead(70, { arms: [{ reach: [108, G - 118] }, [240, 240]] }), (j) => arrow([j.head[0] + 6, j.head[1] - 18], [j.head[0] + 14, j.head[1] - 10])));
 def('cervicale-stretch-scaleni', fr(fHead(90), () => ''), fr(fHead(70, { arms: [[300, 300], { reach: [86, G - 92] }] }), (j) => arrow([j.head[0] + 6, j.head[1] - 18], [j.head[0] + 14, j.head[1] - 10])));
-def('cervicale-stretching-elevatore-scapola', fr(cs(), () => chair(80)), fr(cs({ headDir: 62, arms: [{ reach: [110, G - 98] }, null] }), (j) => chair(80) + arrow([hd(j)[0] + 4, hd(j)[1] - 14], [hd(j)[0] + 12, hd(j)[1] - 4])));
-def('cervicale-isometrici-rotazione', fr(fHead(90, { arms: [{ reach: [110, G - 104] }, [240, 240]] }), (j) => arrow([j.head[0] + 18, j.head[1] - 6], [j.head[0] + 10, j.head[1] - 6])), fr(fHead(90, { arms: [[300, 300], { reach: [88, G - 104] }] }), (j) => arrow([j.head[0] - 18, j.head[1] - 6], [j.head[0] - 10, j.head[1] - 6])));
+def('cervicale-stretching-elevatore-scapola', fr(cs(), () => chair(80)), fr(cs({ headDir: 62, arms: [{ reach: [90, G - 87] }, null] }), (j) => chair(80) + arrow([hd(j)[0] + 4, hd(j)[1] - 14], [hd(j)[0] + 12, hd(j)[1] - 4])));
+def('cervicale-isometrici-rotazione', fr(fHead(90, { arms: [{ reach: [108, G - 108] }, [240, 240]] }), (j) => arrow([j.head[0] + 18, j.head[1] - 6], [j.head[0] + 10, j.head[1] - 6])), fr(fHead(90, { arms: [[300, 300], { reach: [92, G - 108] }] }), (j) => arrow([j.head[0] - 18, j.head[1] - 6], [j.head[0] - 10, j.head[1] - 6])));
 def('cervicale-rinforzo-profondi', fr(supL([55, 305], [55, 305]), (j) => ball([j.head[0], j.head[1] + 4], 4)), fr(supL([55, 305], [55, 305]), (j) => ball([j.head[0], j.head[1] + 4], 4) + dn([j.head[0], j.head[1] - 4])));
 def('cervicale-flessione-craniocervicale', fr(supL([55, 305], [55, 305], { headDir: 180 }), () => ''), fr(supL([55, 305], [55, 305], { headDir: 205 }), (j) => arrow([j.head[0] - 10, j.head[1] - 12], [j.head[0] + 2, j.head[1] - 6])));
 def('cervicale-resistenza-flessori-collo', fr(supL([55, 305], [55, 305]), () => ''), fr(supL([55, 305], [55, 305], { headDir: 150 }), (j) => up([j.head[0], j.head[1] - 6])));
@@ -1142,7 +1233,7 @@ def('muscolo-adduttori-squeeze', fr(supL([55, 305], [55, 305]), (j) => ball([j.k
 HL['muscolo-adduttori-squeeze'] = ['gluteo'];
 def('muscolo-ponte-ischiocrurali-carico', fr(supine({ legs: [[0, 0], [0, 0]], arms: [[345, 345], null] }), () => box(150, 24, 8)), fr({ pelvis: [118, G - 26], torso: 198, legs: [ik([118, G - 26], [168, G - 8], true), ik([118, G - 26], [166, G - 8], true)], arms: [[345, 345], null] }, () => box(150, 30, 8)));
 HL['muscolo-ponte-ischiocrurali-carico'] = ['gluteo']; al('muscolo-stacco-rumeno', 'anca-hip-hinge-eccentrico', ['gluteo']);
-def('muscolo-copenhagen-adduttori', fr(sp([350, 350]), () => box(150, 30, 28)), fr({ pelvis: [96, G - 24], torso: 160, legs: [[350, 350], [350, 350]], arms: [[270, 340], null] }, () => box(150, 30, 28)));
+def('muscolo-copenhagen-adduttori', fr(sp([350, 350]), () => box(150, 30, 28)), fr(sideBridge(25, 160, [350, 350]), () => box(150, 30, 28)));
 HL['muscolo-copenhagen-adduttori'] = ['gluteo']; al('muscolo-affondo-camminato-lunghezza', 'ginocchio-split-squat-statico', ['quadricipite', 'gluteo']);
 for (const id of ['achille-isometrici-achille', 'achille-calf-raise-carico-lento', 'osteo-heel-drops']) al(id, 'caviglia-calf-raise', ['polpaccio']);
 al('achille-rimbalzi-ritmici', 'tendinopatia-rotulea-pogo-jump', ['polpaccio']); al('piede-calf-raise-asciugamano', 'caviglia-calf-raise', ['polpaccio']);
@@ -1165,22 +1256,62 @@ al("prev-hip-9090", "generale-stretching-adduttori", []);
 for (const id of Object.keys(D)) { if (HL[id]) D[id].forEach((f) => { if (f.pose) f.pose.hl = HL[id]; }); }
 
 // ------------------------------------------------------------- rendering
-function frameSvg(f, offset) {
-  let inner = '';
-  if (f.plan) inner = drawPlan(f);
-  else {
-    const { s, j } = body(f.pose);
-    inner = (f.extra ? f.extra(j) : '') + s;
+// Aggiunte di dicembre 2026
+def('muscolo-nordic-hamstring',
+  fr({ pelvis: [90, G - 30], torso: 90, legs: [[270, 180], [270, 180]], arms: [[300, 20], null], hl: ['quadricipite'] }, () => box(52, 16, 9)),
+  fr({ pelvis: [109.3, G - 23], torso: 50, legs: [[230, 180], [230, 180]], arms: [[300, 20], null], hl: ['quadricipite'] }, (j) => box(52, 16, 9) + arrow([j.sh[0] - 2, j.sh[1] - 18], [j.sh[0] + 14, j.sh[1] - 6])));
+def('caviglia-calf-soleo-seduto',
+  fr(seat(92, { legs: [[0, 270], [0, 270]], arms: [[300, 340], null], hl: ['polpaccio'] }), (j) => chair(92) + dumb([j.kneeN[0] - 4, j.kneeN[1] - 9])),
+  fr(seat(92, { legs: [[6, 276], [6, 276]], arms: [[302, 345], null], hl: ['polpaccio'] }), (j) => chair(92) + dumb([j.kneeN[0] - 4, j.kneeN[1] - 9]) + up([j.footN[0] + 4, G - 2])));
+def('caviglia-eccentrico-gradino',
+  fr({ pelvis: [100, G - 75], torso: 90, legs: [[270, 270], [270, 270]], arms: [[282, 285], null], hl: ['polpaccio'] }, () => box(66, 36, 14)),
+  fr({ pelvis: [100, G - 68], torso: 90, legs: [[270, 270], [250, 230]], arms: [[282, 285], null], hl: ['polpaccio'] }, (j) => box(66, 36, 14) + arrow([j.footN[0] - 12, G - 26], [j.footN[0] - 12, G - 12])));
+def('equilibrio-y-balance',
+  fr({ pelvis: [100, G - 54], torso: 84, legs: [[292, 252], [322, 318]], arms: [[330, 340], [210, 200]] }, () => target(158, G - 8)),
+  fr({ pelvis: [100, G - 54], torso: 72, legs: [[292, 252], [228, 222]], arms: [[350, 0], [210, 200]] }, () => target(42, G - 8)));
+
+function frameParts(f, id) {
+  if (f.plan) return { drawing: drawPlan(f), extra: '', body: '', points: null };
+  const posterior = /hamstring|ischiocrural/.test(id);
+  const { s, j } = body(posterior ? { ...f.pose, hl: ['ischiocrurali', ...(f.pose.hl || []).filter((h) => h !== 'quadricipite')] } : f.pose);
+  const points = [j.head, j.sh, j.pelvis, j.handN, j.handF, j.elbowN, j.elbowF, j.kneeN, j.kneeF, j.footN, j.footF].filter(Boolean);
+  return { drawing: '', extra: f.extra ? f.extra(j) : '', body: s, points };
+}
+
+// Senza attrezzi intorno (e quindi senza rischio di tagliarli) la figura si ingrandisce
+// quanto lo spazio permette: stessa scala e stesso centro per le due posizioni.
+function zoomFor(parts) {
+  if (parts.some((p) => !p.points || p.extra)) return null;
+  const all = parts.flatMap((p) => p.points);
+  const xs = all.map((p) => p[0]);
+  const min = Math.min(...xs);
+  const max = Math.max(...xs);
+  const top = Math.min(...all.map((p) => p[1])) - 10;
+  const k = Math.min(1.45, 168 / (max - min + 18), (G - 18) / Math.max(1, G - top));
+  return k > 1.08 ? { k, cx: (min + max) / 2 } : null;
+}
+
+function frameSvg(p, offset, zoom) {
+  let shadow = '';
+  if (p.points) {
+    const xs = p.points.map((q) => q[0]);
+    const min = Math.min(...xs);
+    const max = Math.max(...xs);
+    shadow = `<ellipse class="fx-shadow" cx="${n1((min + max) / 2)}" cy="${G + 2}" rx="${n1((max - min) / 2 + 9)}" ry="4"/>`;
   }
-  return `<g transform="translate(${offset},0)"><line class="fx-floor" x1="6" y1="${G + 2}" x2="194" y2="${G + 2}"/>${inner}</g>`;
+  let inner = shadow + p.drawing + p.extra + p.body;
+  if (zoom) inner = `<g transform="translate(100,${G + 2}) scale(${n1(zoom.k * 10) / 10}) translate(${n1(-zoom.cx)},${-(G + 2)})">${inner}</g>`;
+  return `<g transform="translate(${offset},0)"><rect class="fx-ground" x="4" y="${G + 2}" width="192" height="9" rx="3"/><line class="fx-floor" x1="4" y1="${G + 2}" x2="196" y2="${G + 2}"/>${inner}</g>`;
 }
 
 export function figureSvg(id, label) {
   const frames = D[id];
   if (!frames) return '';
   const two = frames.length > 1;
-  const parts = frames.map((f, i) => frameSvg(f, two ? i * 200 : 100)).join('');
-  const sep = two ? '<line class="fx-sep" x1="200" y1="14" x2="200" y2="150"/><text class="fx-num" x="10" y="16">1</text><text class="fx-num" x="210" y="16">2</text>' : '';
+  const drawn = frames.map((f) => frameParts(f, id));
+  const zoom = zoomFor(drawn);
+  const parts = drawn.map((p, i) => frameSvg(p, two ? i * 200 : 100, zoom)).join('');
+  const sep = two ? '<line class="fx-sep" x1="200" y1="14" x2="200" y2="150"/><circle class="fx-badge" cx="14" cy="14" r="8"/><text class="fx-num" x="14" y="17.8" text-anchor="middle">1</text><circle class="fx-badge" cx="214" cy="14" r="8"/><text class="fx-num" x="214" y="17.8" text-anchor="middle">2</text>' : '';
   return `<svg class="ex-fig" viewBox="0 0 400 160" role="img" aria-label="${(label || 'Esercizio').replace(/"/g, '&quot;')}: ${two ? 'posizione di partenza e posizione finale' : 'posizione'}" xmlns="http://www.w3.org/2000/svg">${parts}${sep}</svg>`;
 }
 
