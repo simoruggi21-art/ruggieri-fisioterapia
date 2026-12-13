@@ -18,6 +18,7 @@ import { initCookieBanner, reopenCookieBanner } from './cookieConsent.js';
 import { initTheme, wireThemeTrigger, promptThemeIfUnset } from './theme.js';
 import * as preferences from './preferences.js';
 import * as home from './home.js';
+import { askPrivacyAck } from './privacyAck.js';
 import { supabase } from './supabaseClient.js';
 
 const ROLE_LABELS = { admin: 'Amministratore', technician: 'Tecnico', operator: 'Operatore', patient: 'Paziente' };
@@ -47,6 +48,7 @@ async function boot(state) {
 
   try {
     if (state.session && state.profile) {
+      askPrivacyAck(state.profile);
       // Ogni sezione e' isolata dalle altre: un errore in una (es. agenda)
       // non deve mai impedire il funzionamento delle altre (es. chat) — prima
       // di questo isolamento, un errore imprevisto in una singola sezione

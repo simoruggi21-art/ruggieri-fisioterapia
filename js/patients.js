@@ -11,6 +11,7 @@ import { progressionLibrary } from './progressionLibrary.js';
 import { milestonesForCategory } from './milestoneLibrary.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { renderAdvisor, openWhy } from './progressionUI.js';
+import { exportPatientData } from './dataExport.js';
 
 let activePatientId = null;
 
@@ -379,6 +380,7 @@ export async function renderDetail(p, hasUnread) {
           <option value="">Solo Simone (nessun operatore)</option>
           ${operators.map(o => `<option value="${o.id}" ${p.operator_id === o.id ? 'selected' : ''}>${escapeHtml(o.full_name)}</option>`).join('')}
         </select>
+        ${isAdmin() ? '<button class="btn btn-ghost btn-small" id="exportPatientBtn" style="margin-top:10px; width:100%;">Scarica i suoi dati</button>' : ''}
         ${isAdmin() ? '<button class="btn btn-danger-ghost btn-small" id="deletePatientBtn" style="margin-top:10px; width:100%;">Elimina paziente</button>' : ''}
       </div>` : ''}
     </div>
@@ -631,6 +633,9 @@ export async function renderDetail(p, hasUnread) {
   }
   const addEmailBtn = qs('#addEmailBtn');
   if (addEmailBtn) addEmailBtn.onclick = () => addPatientEmail(p);
+
+  const exportBtn = qs('#exportPatientBtn');
+  if (exportBtn) exportBtn.onclick = () => exportPatientData(p);
 
   const deleteBtn = qs('#deletePatientBtn');
   if (deleteBtn) {

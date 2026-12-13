@@ -49,40 +49,49 @@ Deno.serve(async (req) => {
     const now = Date.now();
     const to = now + DAYS_AHEAD * 86400000;
     const from = Math.ceil(now / 3600000) * 3600000;
-    const busy: number[][] = [];
-    const errors: string[] = [];
-    for (const feed of feeds) {
-      let error: string | null = null;
-      try {
-        busy.push(...busyIntervals(await readFeed(feed.url), { from, to, closeAllDay: feed.close_all_day }));
-      } catch (e) {
-        error = e instanceof Error ? e.message : 'errore';
-        errors.push(`${feed.label}: ${error}`);
-      }
-      await db.from('calendar_feeds').update({ last_sync: new Date().toISOString(), last_error: error }).eq('id', feed.id);
-    }
     const iso = (t: number) => new Date(t).toISOString();
-    const rows = await all<any>(db.from('appointments').select('id, slot_start, slot_end, closure_uid')
-      .in('status', ['richiesto', 'confermato', 'chiuso']).gt('slot_end', iso(from)).lt('slot_start', iso(to)).limit(5000));
-    const skipped = new Set((await all<any>(db.from('calendar_skips').select('closure_uid'))).map((r) => r.closure_uid));
-    const changes = plan({
-      busy,
-      occupied: rows.filter((r) => !r.closure_uid).map((r) => [Date.parse(r.slot_start), Date.parse(r.slot_end)]),
-      existing: rows.filter((r) => r.closure_uid && Date.parse(r.slot_start) >= from),
-      skipped,
-      from,
-    });
-    // Se un calendario non si legge non si riapre nulla: meglio un'ora chiusa in più.
-    let removed = 0;
-    if (!errors.length && changes.remove.length) {
-      const { error } = await db.from('appointments').delete().in('id', changes.remove).eq('status', 'chiuso');
-      if (error) throw error;
-      removed = changes.remove.length;
-    }
+    const errors: string[] = [];
     let added = 0;
-    for (const row of changes.add) {
-      const { error } = await db.from('appointments').insert(row);
-      if (!error) added++; // sovrapposizioni e periodi bloccati: l'ora è già non prenotabile
+    let removed = 0;
+    // Ogni studio ha i suoi calendari e la sua agenda (senza la colonna studio_id c'è un solo gruppo).
+    const studios = [...new Set(feeds.map((f) => f.studio_id))];
+    if (!studios.length) studios.push(undefined);
+    const skipped = new Set((await all<any>(db.from('calendar_skips').select('closure_uid'))).map((r) => r.closure_uid));
+    for (const studio of studios) {
+      const busy: number[][] = [];
+      let failed = false;
+      for (const feed of feeds.filter((f) => f.studio_id === studio)) {
+        let error: string | null = null;
+        try {
+          busy.push(...busyIntervals(await readFeed(feed.url), { from, to, closeAllDay: feed.close_all_day }));
+        } catch (e) {
+          error = e instanceof Error ? e.message : 'errore';
+          errors.push(`${feed.label}: ${error}`);
+          failed = true;
+        }
+        await db.from('calendar_feeds').update({ last_sync: new Date().toISOString(), last_error: error }).eq('id', feed.id);
+      }
+      let query = db.from('appointments').select('id, slot_start, slot_end, closure_uid')
+        .in('status', ['richiesto', 'confermato', 'chiuso']).gt('slot_end', iso(from)).lt('slot_start', iso(to));
+      if (studio) query = query.eq('studio_id', studio);
+      const rows = await all<any>(query.limit(5000));
+      const changes = plan({
+        busy,
+        occupied: rows.filter((r) => !r.closure_uid).map((r) => [Date.parse(r.slot_start), Date.parse(r.slot_end)]),
+        existing: rows.filter((r) => r.closure_uid && Date.parse(r.slot_start) >= from),
+        skipped,
+        from,
+      });
+      // Se un calendario non si legge non si riapre nulla: meglio un'ora chiusa in più.
+      if (!failed && changes.remove.length) {
+        const { error } = await db.from('appointments').delete().in('id', changes.remove).eq('status', 'chiuso');
+        if (error) throw error;
+        removed += changes.remove.length;
+      }
+      for (const row of changes.add) {
+        const { error } = await db.from('appointments').insert(studio ? { ...row, studio_id: studio } : row);
+        if (!error) added++; // sovrapposizioni e periodi bloccati: l'ora è già non prenotabile
+      }
     }
     return json({ feeds: feeds.length, added, removed, errors });
   } catch (e) {
