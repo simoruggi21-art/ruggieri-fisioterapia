@@ -1,0 +1,105 @@
+/* Area riservata in stile iPhone: fondo grigio chiaro, schede bianche, un menu semplice
+   e una sola schermata alla volta. Vale solo per app.html (body.ios). */
+body.ios{
+  --bg:#000; --bg-alt:#2C2C2E; --surface:#1C1C1E; --line:#38383A;
+  --text:#F2F2F7; --text-dim:#AEAEB2; --text-dimmer:#8E8E93;
+  --accent:#C9A36B; --accent-soft:rgba(201,163,107,0.18); --accent-deep:#B08A55;
+  --ok:#5BBF7A; --warn:#E3B45A; --danger:#FF7B6E;
+  --shadow-sm:none; --shadow-md:0 8px 24px rgba(0,0,0,.4); --nav-bg:rgba(28,28,30,.92);
+  font-family:-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif;
+}
+body.ios.light-theme, html.light-theme body.ios{
+  --bg:#F2F2F7; --bg-alt:#F2F2F7; --surface:#FFFFFF; --line:#E2E2E7;
+  --text:#1C1C1E; --text-dim:#55555C; --text-dimmer:#6C6C72;
+  --accent:#7A5A2C; --accent-soft:rgba(122,90,44,0.12); --accent-deep:#5C4220;
+  --ok:#1E7A41; --warn:#85590E; --danger:#B3261E;
+  --shadow-md:0 8px 24px rgba(0,0,0,.12); --nav-bg:rgba(255,255,255,.92);
+}
+body.ios::before, html.light-theme body.ios::before{display:none;}
+body.ios .bg-orbits{display:none;}
+body.ios h1, body.ios h2, body.ios h3, body.ios .heading-lg, body.ios .home-big,
+body.ios .agenda-summary .stat-value{font-family:inherit; font-weight:600; letter-spacing:-0.01em;}
+body.ios .label{display:none;}
+body.ios .heading-lg{font-size:24px;}
+body.ios .btn{border-radius:12px; min-height:44px; padding:10px 18px;}
+body.ios .btn:hover{transform:none; box-shadow:none;}
+body.ios .btn-small{min-height:36px; padding:7px 13px;}
+body.ios .btn-ghost{background:var(--surface);}
+body.ios .btn-primary, body.ios .btn-primary:hover{background:var(--accent); border-color:var(--accent); color:#fff; box-shadow:none;}
+body.ios input[type=text], body.ios input[type=email], body.ios input[type=password], body.ios input[type=number],
+body.ios input[type=tel], body.ios input[type=date], body.ios select, body.ios textarea{border-radius:12px; font-size:16px;}
+body.ios .modal-box, body.ios .cookie-banner, body.ios .toast{border-radius:18px;}
+body.ios .calendar, body.ios .chat-shell, body.ios .home-card, body.ios .stat-card, body.ios .tax-box,
+body.ios .rx-card, body.ios .record-block.suggest{border-radius:16px; border:1px solid var(--line); box-shadow:none;}
+body.ios .calendar, body.ios .chat-shell, body.ios .home-card, body.ios .agenda-summary .stat-card, body.ios .tax-box{background:var(--surface);}
+
+/* --- cornice: solo dopo l'accesso. La pagina di accesso tiene la barra di sempre. --- */
+.app-menu, .view-bar, body.ios #privacy-account{display:none;}
+body.ios.authed > nav{display:none;}
+body.ios.authed > .app-menu{display:block; background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:14px 12px 10px; margin:12px 12px 0;}
+.app-hello{font-size:19px; font-weight:600; margin:2px 6px 10px;}
+.app-item{display:flex; align-items:center; gap:12px; width:100%; min-height:46px; padding:10px 12px; border:0; border-radius:12px; background:transparent; color:var(--text-dim); font:inherit; font-size:16px; text-align:left; text-decoration:none; cursor:pointer;}
+.app-item svg{flex:none;}
+.app-item span{flex:1;}
+.app-item.on{background:var(--bg-alt); color:var(--text); font-weight:600;}
+.app-count{font-style:normal; font-size:12px; font-weight:600; min-width:20px; height:20px; line-height:20px; padding:0 6px; border-radius:10px; text-align:center; background:var(--danger); color:#fff;}
+.app-count:empty{min-width:9px; width:9px; height:9px; padding:0;}
+.app-more summary{cursor:pointer; padding:10px 12px; color:var(--text-dim); font-size:15px; min-height:44px;}
+.app-foot{display:flex; gap:6px; border-top:1px solid var(--line); margin-top:8px; padding-top:8px;}
+.app-foot a, .app-foot button{flex:1; display:flex; align-items:center; justify-content:center; min-height:40px; border:0; border-radius:10px; background:transparent; color:var(--text-dim); font:inherit; font-size:13.5px; text-align:center; text-decoration:none; cursor:pointer;}
+.app-foot .out{color:var(--danger);}
+body.ios.authed:not([data-view="home"]) > .view-bar{display:flex; align-items:center; position:sticky; top:0; z-index:60; min-height:48px; padding:0 8px; background:var(--nav-bg); backdrop-filter:blur(14px); border-bottom:1px solid var(--line);}
+.view-bar button{border:0; background:transparent; color:var(--accent); font:inherit; font-size:16px; min-height:44px; padding:0 8px; cursor:pointer;}
+.view-bar strong{position:absolute; left:50%; transform:translateX(-50%); white-space:nowrap; font-size:16px;}
+
+/* una schermata alla volta */
+body.ios.authed > section.section{display:none !important;}
+body.ios.authed[data-view="home"] > #home,
+body.ios.authed[data-view="agenda"] > #agenda,
+body.ios.authed[data-view="pazienti"] > #pazienti,
+body.ios.authed[data-view="messaggi"] > #messaggi,
+body.ios.authed[data-view="richieste"] > #richieste,
+body.ios.authed[data-view="mio-percorso"] > #mio-percorso,
+body.ios.authed[data-view="miei-esercizi"] > #miei-esercizi,
+body.ios.authed[data-view="gestionale"] > #gestionale,
+body.ios.authed[data-view="situazione-annuale"] > #situazione-annuale,
+body.ios.authed[data-view="profilo"] > #profilo,
+body.ios.authed[data-view="privacy-account"] > #privacy-account,
+body.ios.authed.role-patient[data-view="privacy-account"] > #preferenze{display:block !important;}
+body.ios.authed > section.section{padding:14px 0 24px !important; border:0; scroll-margin-top:3000px;} /* aprendo una voce si parte sempre dall'alto */
+body.ios.authed > section.section > .container{padding-left:12px; padding-right:12px;}
+body.ios.authed > footer{padding:18px 0 28px;}
+body.ios.authed > footer .fine{margin-top:10px; line-height:2;}
+
+.ios-list{display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--line); border-radius:16px; overflow:hidden; margin-top:14px; max-width:520px;}
+.ios-list a, .ios-list button{display:flex; align-items:center; min-height:50px; padding:12px 16px; border:0; border-bottom:1px solid var(--line); background:transparent; color:var(--text); font:inherit; font-size:16px; text-align:left; text-decoration:none; cursor:pointer;}
+.ios-list > :last-child{border-bottom:0;}
+.ios-list .out{color:var(--danger);}
+
+/* schermata iniziale del paziente */
+body.ios .home-stack{display:flex; flex-direction:column; gap:12px; max-width:560px;}
+body.ios .home-card h3{font-size:17px; text-transform:none; letter-spacing:0; color:var(--text);}
+body.ios .home-row{flex-direction:row; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;}
+body.ios .home-choices{display:flex; gap:8px; flex-wrap:wrap;}
+body.ios .home-choices .btn{flex:1; min-width:0; padding-left:8px; padding-right:8px;}
+body.ios .home-alert{font-size:14px; color:var(--danger);}
+body.ios .reminder-prompt{border:0; border-radius:16px; background:rgba(227,180,90,0.18); margin:0 0 12px; max-width:560px; font-size:14px; line-height:1.45; padding:14px 16px;}
+
+@media(min-width:900px){
+  body.ios.authed{padding-left:292px;}
+  body.ios.authed > .app-menu{position:fixed; left:16px; top:16px; bottom:16px; width:260px; margin:0; overflow-y:auto; z-index:50;}
+  body.ios.authed:not([data-view="home"]) > .view-bar{display:none;}
+}
+@media(max-width:899px){
+  body.ios.authed:not([data-view="home"]) > .app-menu{display:none;}
+  body.ios.authed #agenda .booking-head h2, body.ios.authed > #messaggi h2, body.ios.authed > #pazienti .booking-head h2,
+  body.ios.authed > #privacy-account h2{display:none;}
+}
+@media(max-width:720px){
+  body.ios.authed > #agenda{padding:8px 0 20px !important;}
+  body.ios.authed > #agenda > .container{padding-left:4px; padding-right:4px;}
+  body.ios.authed #agenda .cal-grid{grid-auto-rows:max(24px, calc((100svh - 188px) / 22));}
+  body.ios.authed #patientDetail{scroll-margin-top:56px;}
+  body.ios.authed #agenda .calendar{border-radius:0;}
+  body.ios.authed #agenda .slot-name{font-size:9px; letter-spacing:-0.02em; padding-left:1px; padding-right:1px;}
+}

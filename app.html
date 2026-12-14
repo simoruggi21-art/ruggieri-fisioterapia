@@ -8,8 +8,9 @@
 <link rel="stylesheet" href="/css/fonts.css">
 <script>try{if(localStorage.getItem("appTheme")!=="dark")document.documentElement.classList.add("light-theme")}catch(e){document.documentElement.classList.add("light-theme")}</script>
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/ios.css">
 </head>
-<body>
+<body class="ios">
 
 <nav>
   <div class="nav-inner">
@@ -28,7 +29,6 @@
         <div class="nav-dropdown staff-only" id="settingsDropdown">
           <button type="button" class="nav-dropdown-trigger" id="settingsDropdownTrigger">Altro ▾</button>
           <div class="nav-dropdown-menu" id="settingsMenu">
-            <a href="#assistente-ai" class="staff-only">Assistente AI</a>
             <a href="#gestionale" class="owner-only">Gestionale</a>
             <a href="#situazione-annuale" class="owner-only">Situazione annuale</a>
             <a href="#profilo" id="settingsNavLink" class="admin-only">Impostazioni</a>
@@ -54,6 +54,13 @@
     <circle cx="210" cy="210" r="4" fill="#B08A55"/>
   </svg>
 </div>
+
+<!-- MENU DELL'AREA RISERVATA (costruito da js/shell.js) -->
+<aside class="app-menu" id="appMenu" aria-label="Menu"></aside>
+<header class="view-bar">
+  <button type="button" id="viewBack">‹ Menu</button>
+  <strong id="viewTitle"></strong>
+</header>
 
 <!-- ACCESSO (login/registrazione) -->
 <section class="section guest-only" id="accesso" style="padding-top:160px;">
@@ -134,7 +141,7 @@
   <div class="container">
     <div class="reminder-prompt patient-only" id="reminderPrompt" style="display:none;">
       <strong>Vuoi dei promemoria via email?</strong>
-      <p class="text-dim" style="margin:6px 0 0;">Un check-up settimanale, il ricordo degli esercizi e, a fine percorso, un invito a lasciare una recensione (facoltativa). Le email non contengono dati sulla salute e le disattivi quando vuoi.</p>
+      <p class="text-dim" style="margin:4px 0 0;">Check-up settimanale, esercizi e invito a recensire a fine percorso. Niente dati sulla salute: le disattivi quando vuoi.</p>
       <div class="invite-actions"><button class="btn btn-primary btn-small" id="reminderYes">Sì, attivali</button><button class="btn btn-ghost btn-small" id="reminderNo">No, grazie</button></div>
     </div>
     <div id="homeContent"></div>
@@ -152,9 +159,9 @@
       </div>
       <div style="display:flex; gap:10px; flex-wrap:wrap;">
         <button class="btn btn-primary btn-small admin-only" id="newApptBtn">+ Nuovo appuntamento</button>
-        <button class="btn btn-ghost btn-small" id="weekPrevBtn">← Settimana prec.</button>
+        <button class="btn btn-ghost btn-small" id="weekPrevBtn" aria-label="Settimana precedente">← <span class="cal-wide">Settimana prec.</span></button>
         <button class="btn btn-ghost btn-small" id="weekTodayBtn">Oggi</button>
-        <button class="btn btn-ghost btn-small" id="weekNextBtn">Settimana succ. →</button>
+        <button class="btn btn-ghost btn-small" id="weekNextBtn" aria-label="Settimana successiva"><span class="cal-wide">Settimana succ.</span> →</button>
         <button class="btn btn-ghost btn-small admin-only" id="closeTodayBtn">Chiudi giornata di oggi</button>
         <button class="btn btn-ghost btn-small owner-only" id="shiftSyncOpenBtn">Carica turni (screenshot)</button>
       </div>
@@ -273,29 +280,6 @@
     <h2 class="heading-lg">Richieste di appuntamento</h2>
     <p class="text-dim" style="margin-top:10px; max-width:640px;">Persone che hanno lasciato nome e recapito dal sito, senza registrarsi. Ti arriva anche una email a ogni nuova richiesta. Le richieste si cancellano da sole dopo 180 giorni.</p>
     <div id="requestsList" style="margin-top:30px;"></div>
-  </div>
-</section>
-
-<!-- ASSISTENTE AI (staff) -->
-<section class="section staff-only" id="assistente-ai">
-  <div class="container">
-    <p class="label">assistente ai</p>
-    <h2 class="heading-lg">Assistente AI</h2>
-    <p class="text-dim" style="margin-top:10px; max-width:640px;">Supporto clinico solo per te: interpretazione di casi, suggerimenti su protocolli ed esercizi da valutare, bozze di note. Le risposte sono generate da un'intelligenza artificiale: non sostituiscono la tua valutazione clinica e non vanno mai condivise direttamente con i pazienti.</p>
-    <p class="notice-emergency"><strong>Privacy:</strong> il servizio è esterno (Google). Non scrivere nome, cognome, data di nascita, recapiti o altri dati che identificano il paziente: descrivi solo il quadro clinico in forma anonima.</p>
-    <div class="ai-shell" style="margin-top:30px;">
-      <div class="chat-header" style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
-        <span>Conversazione</span>
-        <button class="btn btn-ghost btn-small" id="aiNewChatBtn" style="font-size:12px; padding:6px 12px;">Nuova conversazione</button>
-      </div>
-      <div class="chat-messages" id="aiMessages"></div>
-      <div class="chat-input-row">
-        <textarea id="aiInput" rows="1" placeholder="Scrivi il caso, la domanda sull'esercizio o cosa ti serve per la nota..."></textarea>
-        <button class="icon-btn" id="aiSendBtn" title="Invia">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7Z"/></svg>
-        </button>
-      </div>
-    </div>
   </div>
 </section>
 
@@ -577,6 +561,23 @@
       </div>
     </div>
   
+    </div>
+  </div>
+</section>
+
+<!-- PRIVACY E ACCOUNT -->
+<section class="section auth-only" id="privacy-account">
+  <div class="container">
+    <h2 class="heading-lg">Privacy e account</h2>
+    <div class="ios-list">
+      <a href="privacy.html">Informativa privacy</a>
+      <a href="privacy.html#diritti">I miei dati: copia, correzione, cancellazione</a>
+      <a href="condizioni.html">Condizioni d'uso</a>
+      <a href="note-legali.html">Note legali</a>
+      <button type="button" id="privacyCookieBtn">Preferenze cookie</button>
+      <button type="button" id="privacyThemeBtn">Aspetto chiaro o scuro</button>
+      <a href="index.html">Torna al sito pubblico</a>
+      <button type="button" id="privacyLogoutBtn" class="out">Esci</button>
     </div>
   </div>
 </section>

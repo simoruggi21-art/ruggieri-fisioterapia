@@ -1072,3 +1072,42 @@ html.light-theme ::placeholder{color:#5B6A72; opacity:1;}
 .appt-recap .ar-more li{margin:2px 0;}
 .appt-recap .ar-more p{margin:4px 0 0;white-space:pre-line;}
 .appt-recap .btn{align-self:flex-start;margin-top:2px;}
+
+/* TELEFONO: la settimana e le schede stanno nello schermo, senza trascinare di lato. */
+@media(max-width:860px){
+  .chat-shell{grid-template-columns:minmax(0,1fr);}
+  .chat-shell > *{min-width:0;}
+  .detail-tabs{flex-wrap:wrap; overflow:visible;}
+}
+@media(max-width:720px){
+  #pazienti > .container{padding:0 10px;}
+  #pazienti .chat-main{padding:16px 10px !important;}
+  .patient-header .meta-line{overflow-wrap:anywhere;}
+
+  #agenda{padding:104px 0 40px;}
+  #agenda > .container{display:flex; flex-wrap:wrap; align-items:center; column-gap:6px; padding:0 4px;}
+  #agenda > .container > *{flex:1 0 100%; min-width:0; order:6;}
+  #agenda .booking-head, #agenda .booking-head > div:last-child{display:contents !important;} /* batte lo stile scritto nella pagina */
+  #agenda .booking-head > div:first-child{flex:1 0 100%; display:flex; align-items:baseline; gap:10px; order:0; padding:0 6px; margin-bottom:8px;}
+  #agenda .booking-head .label{display:none;}
+  #agenda .booking-head h2{font-size:22px; margin:0;}
+  #agenda .booking-head #weekLabel{margin:0 !important; font-size:13px;}
+  #agenda .booking-head .btn{order:5; padding:8px 11px; font-size:12.5px; min-height:38px; margin-top:12px;}
+  #agenda #weekPrevBtn, #agenda #weekTodayBtn, #agenda #weekNextBtn, #agenda #newApptBtn{order:1; margin:0 0 8px;}
+  #agenda #newApptBtn{margin-left:auto; order:2;}
+  #agenda .move-banner{order:3; margin-bottom:8px;}
+  #agenda .cal-wide{display:none;}
+
+  #agenda .calendar{order:4; overflow:hidden; border-radius:0; border-left:0; border-right:0; margin:0 -4px; flex-basis:calc(100% + 8px);}
+  #agenda .legend{order:4; margin-top:10px; padding:0 6px; gap:14px; font-size:12px;}
+  #agenda .cal-grid{grid-template-columns:34px repeat(6,minmax(0,1fr)); min-width:0; grid-auto-rows:max(24px, calc((100svh - 232px) / 22));}
+  #agenda .cal-corner, #agenda .cal-time{position:static;}
+  #agenda .cal-time{font-size:10px;}
+  #agenda .cal-day-head{min-width:0; padding:6px 1px; gap:2px; font-size:11px; line-height:1.3; justify-content:center;}
+  #agenda .slot{min-width:0; padding:1px; gap:1px;}
+  #agenda .slot.libero:hover, #agenda .slot.slot-clickable:hover{transform:none;}
+  #agenda .slot-dot{display:none;}
+  #agenda .slot.confermato{background:rgba(122,155,118,0.28); box-shadow:inset 3px 0 0 var(--ok);}
+  #agenda .slot.richiesto{background:rgba(201,150,70,0.2); box-shadow:inset 3px 0 0 var(--warn);}
+  #agenda .slot-name{font-size:10px; line-height:1.15; padding:0 0 0 3px; color:var(--text); overflow-wrap:anywhere;}
+}

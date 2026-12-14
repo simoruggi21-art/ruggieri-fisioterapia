@@ -8,6 +8,8 @@ import { progressionLibrary } from './progressionLibrary.js';
 import { protocolLibrary } from './protocolLibrary.js';
 import { exerciseLibrary, exerciseDose } from './exerciseLibrary.js';
 import { patientsToReview } from './progressionUI.js';
+import { checkinStatus, openCheckin } from './checkin.js';
+import { setCount } from './shell.js';
 
 const CARE_LABELS = { in_valutazione: 'In valutazione', in_trattamento: 'In trattamento', in_pausa: 'In pausa', terminato: 'Percorso concluso' };
 const HIGH_PAIN = 70;
@@ -15,6 +17,7 @@ const PREF_KEY = 'homeWidgetsV1';
 const REFRESH_MS = 60000;
 
 let refreshTimer = null;
+document.addEventListener('checkin:sent', () => { render().catch(() => {}); });
 
 function dayRange() {
   const start = new Date();
@@ -45,68 +48,73 @@ function big(value, sub) {
 async function renderPatient(root) {
   const { session, profile } = getState();
   const uid = session.user.id;
-  const nowIso = new Date().toISOString();
+  const now = new Date();
   const plan = planWindow(profile);
 
-  const [nextAppt, weekAppts, exercises, unread] = await Promise.all([
+  const [nextAppt, weekAppts, exercises, check] = await Promise.all([
     supabase.from('appointments').select('slot_start, status').eq('patient_id', uid)
-      .in('status', ['richiesto', 'confermato']).gte('slot_start', nowIso).order('slot_start').limit(1).maybeSingle(),
+      .in('status', ['richiesto', 'confermato']).gte('slot_start', now.toISOString()).order('slot_start').limit(1).maybeSingle(),
     supabase.from('appointments').select('id').eq('patient_id', uid).in('status', ['richiesto', 'confermato'])
       .gte('slot_start', plan.start.toISOString()).lt('slot_start', plan.end.toISOString()),
     supabase.from('patient_exercises').select('id, last_done_at, days').eq('patient_id', uid),
-    supabase.from('messages').select('id', { count: 'exact', head: true }).eq('patient_id', uid)
-      .neq('sender_role', 'patient').is('read_at', null),
+    checkinStatus(uid),
   ]);
 
   const appt = nextAppt.data;
   const booked = (weekAppts.data || []).length;
   const exList = (exercises.data || []).filter((e) => !isReserve(e) && isScheduledOn(e, todayId()));
-  const doneToday = exList.filter((e) => e.last_done_at && isSameDay(e.last_done_at)).length;
-  const toDo = exList.length - doneToday;
-  const unreadCount = unread.count || 0;
-  const configured = profile.sessions_per_week;
-  const perWeek = plan.target;
   const active = profile.care_status !== 'terminato';
-
-  // Una sola cosa da fare adesso, in ordine di importanza.
-  const todo = [];
-  if (unreadCount) todo.push({ text: `Hai ${unreadCount} ${unreadCount === 1 ? 'messaggio' : 'messaggi'} da leggere`, href: '#messaggi', cta: 'Leggi' });
-  if (active && exList.length && toDo > 0) todo.push({ text: `Hai ancora ${toDo} ${toDo === 1 ? 'esercizio' : 'esercizi'} da fare oggi`, href: '#miei-esercizi', cta: 'Vai agli esercizi' });
-  if (active && configured && booked < perWeek) todo.push({ text: `${plan.interval > 1 ? 'In questo periodo' : 'Questa settimana'} ti ${perWeek - booked === 1 ? 'serve ancora 1 seduta' : `servono ancora ${perWeek - booked} sedute`}`, href: '#agenda', cta: 'Prenota' });
-  if (!appt && active && !configured) todo.push({ text: 'Non hai appuntamenti in programma', href: '#agenda', cta: 'Prenota una seduta' });
+  setCount('miei-esercizi', active ? exList.filter((e) => !(e.last_done_at && isSameDay(e.last_done_at))).length : 0);
 
   const agendaHead = qs('#agenda h2');
   if (agendaHead) agendaHead.textContent = 'Appuntamenti';
-  const agendaLabel = qs('#agenda .label');
-  if (agendaLabel) agendaLabel.textContent = 'appuntamenti';
 
-  const first = (profile.full_name || '').trim().split(/\s+/)[0];
-  const todoHtml = todo.length
-    ? `<ul class="home-todo">${todo.slice(0, 3).map((t) => `<li><span>${escapeHtml(t.text)}</span><a class="btn btn-primary btn-small" href="${t.href}">${escapeHtml(t.cta)}</a></li>`).join('')}</ul>`
-    : '<p class="home-allgood">✓ Per oggi sei a posto. Continua così.</p>';
+  let checkCard = `<article class="home-card"><p class="home-sub">✓ Hai già risposto ${check.kind === 'giornaliero' ? 'oggi' : 'questa settimana'}. Grazie.</p></article>`;
+  if (check.due && check.kind === 'giornaliero') {
+    checkCard = `<article class="home-card"><h3>Come stai oggi?</h3><div class="home-choices">
+      <button type="button" class="btn btn-ghost" data-mood="Meglio">Meglio</button>
+      <button type="button" class="btn btn-ghost" data-mood="Uguale">Uguale</button>
+      <button type="button" class="btn btn-ghost" data-mood="Peggio">Peggio</button></div>
+      <p class="home-sub">Rispetto a ieri. Poi due domande sul dolore.</p></article>`;
+  } else if (check.due) {
+    checkCard = `<article class="home-card home-row"><h3>Come stai questa settimana?</h3><button type="button" class="btn btn-ghost" data-mood="">Rispondi</button></article>`;
+  }
 
-  const apptCard = appt
-    ? card('Prossimo appuntamento', big(escapeHtml(formatDateTime(appt.slot_start)), appt.status === 'richiesto' ? 'In attesa di conferma dallo studio' : 'Confermato'), { href: '#agenda', cta: 'Gestisci appuntamenti' })
-    : card('Prossimo appuntamento', big('—', 'Nessun appuntamento in programma'), { href: '#agenda', cta: 'Prenota una seduta' });
+  let apptCard = `<article class="home-card home-row"><h3>Nessuna seduta in programma</h3><a class="btn btn-primary" href="#agenda">Prenota</a></article>`;
+  if (appt) {
+    const start = new Date(appt.slot_start);
+    const soon = start - now < 24 * 60 * 60 * 1000;
+    const when = `${dayName(start, now)}, ore ${formatTime(appt.slot_start)}`;
+    apptCard = `<article class="home-card"><p class="home-sub">Prossima seduta${appt.status === 'richiesto' ? ' · in attesa di conferma' : ''}</p>
+      <h3>${escapeHtml(when)}</h3><div class="home-choices">
+      <button type="button" class="btn btn-ghost" data-ask="spostare" data-when="${escapeHtml(when.toLowerCase())}">Sposta</button>
+      <button type="button" class="btn btn-ghost" data-ask="disdire" data-when="${escapeHtml(when.toLowerCase())}">Disdici</button></div>
+      <p class="${soon ? 'home-alert' : 'home-sub'}">${soon ? 'Mancano meno di 24 ore: avvisa subito lo studio.' : 'Si apre la chat con il messaggio pronto: lo invii tu.'}</p></article>`;
+  }
 
-  const exCard = exList.length
-    ? card('Esercizi di oggi', big(`${doneToday}<span class="home-of"> / ${exList.length}</span>`, doneToday === exList.length ? 'Fatti tutti, bravo' : 'fatti oggi'), { href: '#miei-esercizi', cta: 'Vai agli esercizi' })
-    : card('Esercizi di oggi', big('—', 'Nessun esercizio assegnato per ora'));
+  const target = plan.target;
+  const period = plan.interval > 1 ? 'In questo periodo' : 'Questa settimana';
+  const weekText = active && profile.sessions_per_week && target
+    ? `${period}: ${booked} ${booked === 1 ? 'seduta' : 'sedute'} su ${target}`
+    : 'Calendario delle sedute';
+  const weekCard = `<article class="home-card home-row"><span>${weekText}</span><a class="btn btn-ghost" href="#agenda">Prenota</a></article>`;
 
-  const planBody = configured && active
-    ? big(escapeHtml(cadenceLabel(profile.sessions_per_week || perWeek, plan.interval)), perWeek === 0 ? `${escapeHtml(CARE_LABELS[profile.care_status] || '')} · ${plan.interval > 1 ? 'in questo periodo' : 'questa settimana'} non servono altre sedute` : `${escapeHtml(CARE_LABELS[profile.care_status] || '')} · ${plan.interval > 1 ? 'nel periodo' : 'questa settimana'} ${booked} su ${perWeek} prenotate`)
-      + `<div class="plan-dots" aria-hidden="true">${Array.from({ length: perWeek }, (_, i) => `<span class="${i < booked ? 'on' : ''}"></span>`).join('')}</div>`
-    : big(escapeHtml(CARE_LABELS[profile.care_status] || 'In valutazione'), active ? 'Il tuo fisioterapista indicherà quante sedute a settimana' : 'Grazie per la fiducia');
-  const planCard = card('Il tuo piano', planBody, { href: '#mio-percorso', cta: 'Vedi il percorso' });
+  root.innerHTML = `<div class="home-stack">${checkCard}${apptCard}${weekCard}</div>`;
+  root.querySelectorAll('[data-mood]').forEach((b) => { b.onclick = () => openCheckin(check.kind, b.dataset.mood); });
+  root.querySelectorAll('[data-ask]').forEach((b) => {
+    b.onclick = () => {
+      const input = qs('#chatText');
+      if (input) input.value = `Vorrei ${b.dataset.ask} la seduta di ${b.dataset.when}.`;
+      location.hash = 'messaggi';
+    };
+  });
+}
 
-  const msgCard = card('Messaggi', big(String(unreadCount), unreadCount ? 'da leggere' : 'nessun messaggio nuovo'), { href: '#messaggi', cta: 'Scrivi allo studio' });
-
-  root.innerHTML = `
-    <p class="label">home</p>
-    <h2 class="heading-lg">Ciao${first ? ', ' + escapeHtml(first) : ''}</h2>
-    <div class="home-now"><div class="home-now-title">Cosa fare adesso</div>${todoHtml}</div>
-    <div class="home-grid">${apptCard}${exCard}${planCard}${msgCard}</div>
-    <p class="home-foot"><a href="#preferenze">Promemoria email e preferenze</a></p>`;
+function dayName(date, now) {
+  const tomorrow = new Date(now); tomorrow.setDate(tomorrow.getDate() + 1);
+  if (date.toDateString() === now.toDateString()) return 'Oggi';
+  if (date.toDateString() === tomorrow.toDateString()) return 'Domani';
+  return date.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase());
 }
 
 // ------------------------------------------------------------------- staff

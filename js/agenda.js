@@ -266,7 +266,18 @@ export async function render() {
           const label = mine
             ? (entry.status === 'confermato' ? 'Confermato' : 'In attesa')
             : (entry.profiles?.full_name || 'Paziente');
-          slotEl.appendChild(el('div', 'slot-name', label));
+          const nameEl = el('div', 'slot-name', mine ? label : '');
+          if (!mine) {
+            // Sul telefono nella casella sta solo il nome: il resto si nasconde via CSS.
+            const [first, ...rest] = label.split(' ');
+            nameEl.textContent = first;
+            if (rest.length) {
+              const more = el('span', 'cal-wide', '');
+              more.textContent = ` ${rest.join(' ')}`;
+              nameEl.appendChild(more);
+            }
+          }
+          slotEl.appendChild(nameEl);
           if (isManager() && entry.status === 'richiesto') {
             const actions = el('div', 'slot-admin-actions', '');
             const acc = el('button', 'accept', '✓');
