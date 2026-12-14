@@ -12,6 +12,7 @@ import { milestonesForCategory } from './milestoneLibrary.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { renderAdvisor, openWhy } from './progressionUI.js';
 import { exportPatientData } from './dataExport.js';
+import { openSheetBuilder, openOwnSheet } from './exerciseSheet.js';
 
 let activePatientId = null;
 
@@ -528,6 +529,7 @@ export async function renderDetail(p, hasUnread) {
           </div>
         </div>
       </details>
+      ${exercises.length ? '<button type="button" class="btn btn-ghost" id="sheetPdfBtn" style="margin-top:18px;">Crea la scheda PDF</button>' : ''}
       <div id="exerciseList" style="display:flex; flex-direction:column; gap:10px; margin-top:18px;">
         ${exercises.length === 0
           ? '<p class="text-dim" style="font-size:13px;">Nessun esercizio assegnato finora.</p>'
@@ -655,6 +657,13 @@ export async function renderDetail(p, hasUnread) {
   qs('#exercisePhaseFilter').addEventListener('change', () => populateExerciseSelect());
   qs('#addLibraryExerciseBtn').onclick = () => addLibraryExercise(p.id, exercises.length);
   qs('#addCustomExerciseBtn').onclick = () => addCustomExercise(p.id, exercises.length);
+  const sheetBtn = qs('#sheetPdfBtn');
+  if (sheetBtn) {
+    sheetBtn.onclick = () => openSheetBuilder(p.full_name, exercises, async (ex, notes) => {
+      const { error } = await supabase.from('patient_exercises').update({ notes }).eq('id', ex.id);
+      if (error) showToast('Stato dell\'esercizio non salvato.', 'error'); else ex.notes = notes;
+    });
+  }
   detail.querySelectorAll('[data-rx]').forEach((grid) => {
     const id = grid.dataset.rx;
     const save = async () => {
@@ -1154,10 +1163,12 @@ export async function renderOwnExercises() {
   const scheduled = exercises.filter((ex) => !isReserve(ex));
   const todayList = scheduled.filter((ex) => isScheduledOn(ex, today));
   const hasPlan = scheduled.some((ex) => ex.days != null);
-  const viewBar = hasPlan ? `<div class="own-view" role="tablist">
+  const pdfBar = scheduled.length ? '<button type="button" class="btn btn-ghost btn-small own-pdf" data-own-pdf style="margin-bottom:12px;">Scarica la scheda (PDF)</button>' : '';
+  target.onclick = (e) => { if (e.target.closest('[data-own-pdf]')) openOwnSheet(getState().profile?.full_name, exercises); };
+  const viewBar = pdfBar + (hasPlan ? `<div class="own-view" role="tablist">
       <button type="button" class="btn btn-small ${ownView === 'oggi' ? 'btn-primary' : 'btn-ghost'}" data-own-view="oggi">Oggi (${todayList.length})</button>
       <button type="button" class="btn btn-small ${ownView === 'settimana' ? 'btn-primary' : 'btn-ghost'}" data-own-view="settimana">Tutta la settimana</button>
-    </div>` : '';
+    </div>` : '');
   if (hasPlan && ownView === 'settimana') {
     target.innerHTML = viewBar + DAYS.map((d) => {
       const items = scheduled.filter((ex) => isScheduledOn(ex, d.id));

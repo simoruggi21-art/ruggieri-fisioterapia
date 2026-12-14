@@ -1270,7 +1270,83 @@ def('equilibrio-y-balance',
   fr({ pelvis: [100, G - 54], torso: 84, legs: [[292, 252], [322, 318]], arms: [[330, 340], [210, 200]] }, () => target(158, G - 8)),
   fr({ pelvis: [100, G - 54], torso: 72, legs: [[292, 252], [228, 222]], arms: [[350, 0], [210, 200]] }, () => target(42, G - 8)));
 
+// ---------------- esercizi a casa per chi è anziano o ha appena iniziato (con il carrellino)
+const cushion = (x) => `<rect x="${x}" y="${G - 22}" width="26" height="22" rx="8" fill="#e8c98a" stroke="#a07a45" stroke-width="1.5"/>`;
+const bed = (x, w) => `<rect class="fx-prop fx-fillrect" x="${x}" y="${G - 26}" width="${w}" height="12" rx="3"/><line class="fx-prop" x1="${x + 6}" y1="${G - 14}" x2="${x + 6}" y2="${G}"/><line class="fx-prop" x1="${x + w - 6}" y1="${G - 14}" x2="${x + w - 6}" y2="${G}"/>`;
+const rollator = (x) => `<path class="fx-prop" stroke-width="3" d="M${x - 5},${G - 72} L${x + 4},${G - 70} L${x + 27},${G - 7} M${x + 4},${G - 70} L${x + 1},${G - 7} M${x + 2},${G - 34} L${x + 17},${G - 34}"/><rect class="fx-prop fx-fillrect" x="${x + 9}" y="${G - 57}" width="17" height="13" rx="2"/><circle class="fx-prop" cx="${x + 1}" cy="${G - 6}" r="6"/><circle class="fx-prop" cx="${x + 27}" cy="${G - 6}" r="6"/>`;
+const wk = (legs) => stand(80, { torso: 85, legs, arms: [{ reach: [108, G - 70] }, { reach: [110, G - 70] }] });
+const wallL = (x) => `<line class="fx-wall" x1="${x}" y1="14" x2="${x}" y2="${G}"/>` + [30, 50, 70, 90, 110, 130].map((y) => `<line class="fx-wall" x1="${x}" y1="${y}" x2="${x - 7}" y2="${y + 7}"/>`).join('');
+const counter = (x) => `<rect class="fx-prop fx-fillrect" x="${x}" y="${G - 66}" width="46" height="66"/><line class="fx-prop" stroke-width="4" x1="${x - 4}" y1="${G - 66}" x2="${x + 50}" y2="${G - 66}"/>`;
+const chairBack = (x) => `<path class="fx-prop" stroke-width="3" d="M${x},${G} L${x},${G - 72} L${x - 20},${G - 72} L${x - 20},${G} M${x},${G - 30} L${x - 20},${G - 30}"/>`;
+const hiChair = (x) => `<path class="fx-prop" stroke-width="3" d="M${x - 16},${G - 76} L${x - 16},${G} M${x - 16},${G - 34} L${x + 16},${G - 34} L${x + 16},${G}"/><line class="fx-prop" stroke-width="3" x1="${x - 16}" y1="${G - 52}" x2="${x + 14}" y2="${G - 52}"/>`;
+
+def('casa-respiro',
+  fr(sb(false), () => cushion(146)),
+  fr(sb(true), () => cushion(146) + arrow([118, G - 18], [118, G - 40])));
+def('casa-profondi',
+  fr(sb(false), () => ''),
+  fr({ ...sb(true), hl: ['core'] }, () => arrow([118, G - 40], [118, G - 18])));
+def('casa-glutei',
+  fr({ ...supL([55, 305], [55, 305]), hl: [] }, () => ''),
+  fr({ ...supL([55, 305], [55, 305]), hl: ['gluteo'] }, () => ''));
+def('casa-coscia',
+  fr({ ...supL([0, 0], [55, 305], { pelvis: [122, G - 6] }), hl: [] }, (j) => towel([j.kneeN[0] + 2, G - 4])),
+  fr({ ...supL([0, 0], [55, 305], { pelvis: [122, G - 6] }), hl: ['quadricipite'] }, (j) => towel([j.kneeN[0] + 2, G - 4]) + dn([j.kneeN[0], j.kneeN[1] - 4])));
+def('casa-tallone',
+  fr(supL([0, 0], [55, 305], { pelvis: [122, G - 6] }), () => arrow([182, G - 24], [156, G - 24])),
+  fr(supL([55, 305], [55, 305], { pelvis: [122, G - 6] }), () => arrow([156, G - 36], [182, G - 36])));
+def('casa-caviglie',
+  fr(supL([0, 0], [0, 0], { pelvis: [122, G - 6] }), (j) => arrow2([j.footN[0] + 9, j.footN[1] - 20], [j.footN[0] + 9, j.footN[1] + 2])));
+def('casa-letto',
+  fr(sideLieHip(...closed, { pelvis: [112, G - 36], arms: [[330, 350], [320, 340]] }), (j) => bed(30, 140) + pillow([j.head[0] - 3, j.head[1] + 7])),
+  fr(seat(112, { pelvis: [112, G - 33], legs: [ik([112, G - 33], [146, G - 4]), ik([112, G - 33], [140, G - 4])], arms: [[255, 265], null] }), () => bed(30, 100)));
+def('casa-cammino',
+  fr(wk([[285, 265], [252, 268]]), () => rollator(106)),
+  fr(wk([[255, 252], [292, 272]]), () => rollator(106)));
+def('casa-sedia',
+  fr(seat(78, { pelvis: [78, G - 37], torso: 80, legs: [ik([78, G - 37], [106, G - 3]), ik([78, G - 37], [100, G - 3])], arms: [{ reach: [88, G - 53] }, null] }), () => hiChair(78)),
+  fr(stand(104, { arms: [[282, 285], null] }), () => hiChair(62) + arrow([134, G - 66], [134, G - 100])));
+def('casa-muro',
+  fr(stand(72, { arms: [[268, 272], null] }), () => wallL(60)),
+  fr({ ...stand(72, { arms: [[262, 268], null] }), hl: ['spalla'] }, (j) => wallL(60) + arrow([j.sh[0] + 30, j.sh[1] + 8], [j.sh[0] + 11, j.sh[1] + 8]) + arrow([j.head[0] + 30, j.head[1]], [j.head[0] + 11, j.head[1]])));
+def('casa-talloni',
+  fr(tipP(0, { arms: [{ reach: [128, G - 68] }, { reach: [130, G - 68] }] }), () => counter(128)),
+  fr({ ...tipP(6, { arms: [{ reach: [128, G - 68] }, { reach: [130, G - 68] }] }), hl: ['polpaccio'] }, () => counter(128) + arrow([72, G - 6], [72, G - 34])));
+def('casa-fuori',
+  fr(front({ legs: [[262, 270], [278, 270]], arms: [[285, 278], { reach: [70, G - 72] }] }), () => chairBack(70)),
+  fr({ ...front({ legs: [[308, 308], [272, 270]], arms: [[285, 278], { reach: [70, G - 72] }] }), hl: ['gluteo'] }, () => chairBack(70) + arrow([138, G - 6], [160, G - 24])));
+def('casa-marcia',
+  fr(wk([[270, 270], [270, 270]]), () => rollator(106)),
+  fr({ ...wk([[325, 262], [270, 270]]), hl: ['quadricipite'] }, () => rollator(106) + arrow([62, G - 14], [62, G - 46])));
+D['casa-passeggiata'] = D['casa-cammino'];
+
+// equilibrio con un piede avanti: la figura con appoggio e le impronte viste dall'alto
+const footprint = (x, y) => `<rect class="fx-badge" x="${x - 10}" y="${y - 22}" width="20" height="34" rx="10"/><ellipse class="fx-badge" cx="${x}" cy="${y + 19}" rx="8" ry="7"/>`;
+def('casa-semitandem',
+  fr(stand(84, { legs: [[280, 267], [262, 272]], arms: [{ reach: [126, G - 68] }, { reach: [128, G - 68] }] }), () => counter(126)),
+  { feet: true });
+['casa-respiro', 'casa-profondi', 'casa-glutei', 'casa-coscia', 'casa-tallone', 'casa-caviglie'].forEach((id) => { D[id].tight = true; });
+
+// nomi delle schede scritte a mano, che non stanno nella libreria
+const EXTRA_NAMES = {
+  'Attivazione dei muscoli profondi': 'casa-profondi',
+  'Contrazione dei glutei': 'casa-glutei',
+  'Contrazione della coscia': 'casa-coscia',
+  'Scivolamento del tallone': 'casa-tallone',
+  'Caviglie su e giù': 'casa-caviglie',
+  'Alzarsi dal letto a tronco unito': 'casa-letto',
+  'Camminata breve in casa': 'casa-cammino',
+  'Alzata da una sedia alta': 'casa-sedia',
+  'Spinta delle scapole contro il muro': 'casa-muro',
+  'Sollevamento dei talloni con appoggio': 'casa-talloni',
+  'Gamba in fuori con appoggio': 'casa-fuori',
+  'Marcia sul posto con il carrellino': 'casa-marcia',
+  'Equilibrio semi-tandem con appoggio': 'casa-semitandem',
+  'Camminata di 10 minuti': 'casa-passeggiata',
+};
+
 function frameParts(f, id) {
+  if (f.feet) return { drawing: `${footprint(84, 96)}${footprint(112, 68)}<path class="fx-sep" d="M98,20 L98,140"/>`, extra: '', body: '', points: null };
   if (f.plan) return { drawing: drawPlan(f), extra: '', body: '', points: null };
   const posterior = /hamstring|ischiocrural/.test(id);
   const { s, j } = body(posterior ? { ...f.pose, hl: ['ischiocrurali', ...(f.pose.hl || []).filter((h) => h !== 'quadricipite')] } : f.pose);
@@ -1309,7 +1385,8 @@ export function figureSvg(id, label) {
   if (!frames) return '';
   const two = frames.length > 1;
   const drawn = frames.map((f) => frameParts(f, id));
-  const zoom = zoomFor(drawn);
+  // nei disegni da sdraiati frecce e cuscini stanno addosso al corpo: si può ingrandire lo stesso
+  const zoom = zoomFor(frames.tight ? drawn.map((p) => ({ ...p, extra: '' })) : drawn);
   const parts = drawn.map((p, i) => frameSvg(p, two ? i * 200 : 100, zoom)).join('');
   const sep = two ? '<line class="fx-sep" x1="200" y1="14" x2="200" y2="150"/><circle class="fx-badge" cx="14" cy="14" r="8"/><text class="fx-num" x="14" y="17.8" text-anchor="middle">1</text><circle class="fx-badge" cx="214" cy="14" r="8"/><text class="fx-num" x="214" y="17.8" text-anchor="middle">2</text>' : '';
   return `<svg class="ex-fig" viewBox="0 0 400 160" role="img" aria-label="${(label || 'Esercizio').replace(/"/g, '&quot;')}: ${two ? 'posizione di partenza e posizione finale' : 'posizione'}" xmlns="http://www.w3.org/2000/svg">${parts}${sep}</svg>`;
@@ -1318,7 +1395,7 @@ export function figureSvg(id, label) {
 let byName = null;
 export function figureHtmlForName(name) {
   if (!byName) byName = new Map(exerciseLibrary.map((e) => [e.name, e.id]));
-  const id = byName.get(name);
+  const id = byName.get(name) || EXTRA_NAMES[name];
   if (!id || !D[id]) return '';
   return `<figure class="ex-figure">${figureSvg(id, name)}</figure>`;
 }
