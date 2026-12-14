@@ -1,10 +1,9 @@
 import { supabase } from './supabaseClient.js';
-import { getState, isStaff } from './state.js';
+import { getState } from './state.js';
 import { qs, el, showToast } from './ui.js';
 import { weeklyQuestions, dailyQuestions } from './checkinQuestions.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-let dismissedThisSession = false;
 let currentQuestions = [];
 let currentKind = null;
 
@@ -29,20 +28,20 @@ async function lastCheckinAt(patientId, kind) {
   return data ? new Date(data.created_at) : null;
 }
 
-export async function maybeShowPopup() {
-  const { session, profile } = getState();
-  if (!session || !profile || isStaff() || dismissedThisSession) return;
-
-  const active = await isInActiveTreatment(session.user.id);
+// Cosa c'e' da chiedere adesso: ogni giorno a chi e' in trattamento, altrimenti ogni settimana.
+export async function checkinStatus(patientId) {
+  const active = await isInActiveTreatment(patientId);
   const kind = active ? 'giornaliero' : 'settimanale';
-  const intervalMs = active ? DAY_MS : 7 * DAY_MS;
+  const last = await lastCheckinAt(patientId, kind);
+  return { kind, due: !last || Date.now() - last.getTime() >= (active ? DAY_MS : 7 * DAY_MS) };
+}
 
-  const last = await lastCheckinAt(session.user.id, kind);
-  if (last && Date.now() - last.getTime() < intervalMs) return;
-
+// Si apre dalla scheda nella schermata iniziale; "preset" e' la risposta gia' toccata li'.
+export function openCheckin(kind, preset) {
   currentKind = kind;
   currentQuestions = kind === 'giornaliero' ? dailyQuestions : weeklyQuestions;
   renderPopup();
+  if (preset) [...qs('#checkinForm').querySelectorAll('.checkin-choice')].find((b) => b.textContent === preset)?.click();
 }
 
 function renderPopup() {
@@ -141,11 +140,11 @@ async function submit(answers) {
   if (error) { showToast('Errore nell\'invio, riprova.', 'error'); return; }
   qs('#checkinOverlay').style.display = 'none';
   showToast('Grazie, check-in registrato.', 'ok');
+  document.dispatchEvent(new CustomEvent('checkin:sent'));
 }
 
 export function wireCheckinModal() {
   qs('#checkinCloseBtn').onclick = () => {
-    dismissedThisSession = true;
     qs('#checkinOverlay').style.display = 'none';
   };
 }

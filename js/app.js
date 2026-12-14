@@ -10,7 +10,7 @@ import * as finance from './finance.js';
 import * as notifications from './notifications.js';
 import * as checkin from './checkin.js';
 import * as blog from './blog.js';
-import * as aiAssistant from './aiAssistant.js';
+import * as shell from './shell.js';
 import * as shiftSync from './shiftSync.js';
 import { wireCalendarSync } from './calendarSync.js';
 import * as contactRequests from './contactRequests.js';
@@ -45,6 +45,7 @@ async function boot(state) {
   if (!isManager()) body.classList.remove('showing-settings');
 
   renderNavUser(state);
+  shell.render();
 
   try {
     if (state.session && state.profile) {
@@ -62,7 +63,6 @@ async function boot(state) {
       await safeRun('chat', () => chat.render());
       if (isStaff()) await safeRun('pazienti', () => patients.render());
       if (isStaff()) await safeRun('richieste', () => contactRequests.render());
-      if (isStaff()) await safeRun('assistente ai', () => aiAssistant.render());
       if (!isStaff()) {
         await safeRun('preferenze', async () => preferences.render());
         await safeRun('il mio percorso', () => patients.renderOwnProtocol());
@@ -76,7 +76,6 @@ async function boot(state) {
         await safeRun('operatori', () => operators.render());
         await safeRun('gestionale', () => finance.render());
       }
-      if (!isStaff()) await safeRun('check-in', () => checkin.maybeShowPopup());
     }
   } catch (err) {
     console.error('Errore durante il caricamento della pagina:', err);
@@ -345,17 +344,6 @@ function wireStaticControls() {
     if (confirm('Eliminare definitivamente questa conversazione? Non si può annullare.')) chat.deleteThread();
   });
 
-  wireClick('aiSendBtn', () => {
-    const input = qs('#aiInput');
-    aiAssistant.sendMessage(input.value);
-    input.value = '';
-  });
-  const aiInput = qs('#aiInput');
-  if (aiInput) aiInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); qs('#aiSendBtn')?.click(); }
-  });
-  wireClick('aiNewChatBtn', () => aiAssistant.newConversation());
-
   wireClick('weekPrevBtn', () => agenda.changeWeek(-1));
   wireClick('weekNextBtn', () => agenda.changeWeek(1));
   wireClick('weekTodayBtn', () => agenda.resetWeek());
@@ -401,6 +389,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   wireStaticControls();
   wirePasswordToggles();
   wireSettingsDropdown();
+  shell.wire();
   wireOrbitBackground();
   initTheme();
   wireThemeTrigger(() => ({ text: 'Scegli l\'aspetto del sito: chiaro o scuro.', dark: 'Scura', light: 'Chiara' }));

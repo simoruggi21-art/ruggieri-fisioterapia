@@ -344,7 +344,7 @@ function groupDetailTabs(detail, exerciseCount, preventionCount = 0) {
 export async function openPatient(id) {
   activePatientId = id;
   await render();
-  document.getElementById('pazienti')?.scrollIntoView({ behavior: 'smooth' });
+  if (location.hash !== '#pazienti') location.hash = 'pazienti';
 }
 
 export async function renderDetail(p, hasUnread) {
