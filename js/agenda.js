@@ -4,6 +4,7 @@ import { showInviteResult, hasContact } from './invite.js';
 import { qs, el, showToast, formatDateTime, escapeHtml } from './ui.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { planWindow, cadenceLabel } from './carePlan.js';
+import * as pro from './agendaPro.js';
 
 const APPT_STATUS_LABELS = { confermato: 'Confermato', chiuso: 'Chiuso', annullato: 'Annullato', rifiutato: 'Rifiutato', richiesto: 'In attesa di conferma' };
 
@@ -191,6 +192,7 @@ export async function render() {
   if (!grid) return;
   const { session } = getState();
   if (!session) return;
+  if (isStaff()) { await pro.render(); return; }
 
   await Promise.all([renderTodaySummary(), renderPatientHistory()]);
 
@@ -440,11 +442,13 @@ export async function closeToday() {
 }
 
 export function changeWeek(delta) {
+  if (isStaff()) { pro.step(delta); return; }
   weekOffset += delta;
   render();
 }
 
 export function resetWeek() {
+  if (isStaff()) { pro.today(); return; }
   weekOffset = 0;
   render();
 }
@@ -454,7 +458,7 @@ async function fetchTreatmentNote(appointmentId) {
   return data;
 }
 
-async function openApptDetail(entry) {
+export async function openApptDetail(entry) {
   activeApptEntry = entry;
   movingApptId = null;
   qs('#moveBanner').style.display = 'none';
@@ -465,6 +469,7 @@ async function openApptDetail(entry) {
   qs('#apptTreatmentText').value = note?.treatment_text || '';
   qs('#apptPriceInput').value = entry.price != null ? entry.price : '';
   qs('#apptDetailOverlay').style.display = 'flex';
+  document.dispatchEvent(new CustomEvent('appt:open', { detail: entry }));
   renderApptRecap(entry);
 }
 
@@ -521,7 +526,7 @@ async function renderApptRecap(entry) {
   };
 }
 
-function closeApptDetail() {
+export function closeApptDetail() {
   qs('#apptDetailOverlay').style.display = 'none';
   activeApptEntry = null;
   movingApptId = null;
@@ -580,7 +585,7 @@ function updateNewApptMetaPreview() {
     : 'Seleziona data e ora.';
 }
 
-async function openNewApptModal(dt) {
+export async function openNewApptModal(dt) {
   const patients = await fetchAllPatients();
   const select = qs('#newApptPatientSelect');
   if (patients.length === 0) {
@@ -709,8 +714,7 @@ export function wireAppointmentModal() {
   };
   qs('#apptCancelBtn').onclick = async () => {
     if (!activeApptEntry) return;
-    await updateStatus(activeApptEntry.id, 'annullato');
-    closeApptDetail();
+    if (await pro.cancel(activeApptEntry)) closeApptDetail();
   };
   qs('#apptSaveTreatmentBtn').onclick = async () => {
     if (!activeApptEntry) return;
