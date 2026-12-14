@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/css/fonts.css">
 <script>try{if(localStorage.getItem("appTheme")!=="dark")document.documentElement.classList.add("light-theme")}catch(e){document.documentElement.classList.add("light-theme")}</script>
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/agenda.css">
 </head>
 <body>
 
@@ -147,32 +148,67 @@
     <div class="booking-head">
       <div>
         <p class="label">agenda</p>
-        <h2 class="heading-lg">Agenda</h2>
+        <h2 class="heading-lg" id="agTitleClassic">Agenda</h2>
+        <h2 id="agTitle">Agenda</h2>
         <p class="text-dim" id="weekLabel" style="margin-top:8px;"></p>
       </div>
-      <div style="display:flex; gap:10px; flex-wrap:wrap;">
-        <button class="btn btn-primary btn-small admin-only" id="newApptBtn">+ Nuovo appuntamento</button>
-        <button class="btn btn-ghost btn-small" id="weekPrevBtn">← Settimana prec.</button>
+      <div class="ag-tools">
+        <button class="btn btn-ghost btn-small" id="weekPrevBtn" aria-label="Precedente">‹</button>
         <button class="btn btn-ghost btn-small" id="weekTodayBtn">Oggi</button>
-        <button class="btn btn-ghost btn-small" id="weekNextBtn">Settimana succ. →</button>
-        <button class="btn btn-ghost btn-small admin-only" id="closeTodayBtn">Chiudi giornata di oggi</button>
-        <button class="btn btn-ghost btn-small owner-only" id="shiftSyncOpenBtn">Carica turni (screenshot)</button>
+        <button class="btn btn-ghost btn-small" id="weekNextBtn" aria-label="Successivo">›</button>
+        <div class="ag-only ag-seg">
+          <button type="button" data-ag-view="day">Giorno</button>
+          <button type="button" data-ag-view="week">Settimana</button>
+        </div>
+        <button class="btn btn-primary btn-small admin-only" id="newApptBtn">+ Nuovo</button>
+        <details class="ag-more ag-only">
+          <summary aria-label="Altre azioni">⋯</summary>
+          <div class="ag-more-menu">
+            <button class="btn btn-ghost btn-small admin-only" id="closeTodayBtn">Chiudi giornata di oggi</button>
+            <button class="btn btn-ghost btn-small owner-only" id="shiftSyncOpenBtn">Carica turni (screenshot)</button>
+          </div>
+        </details>
       </div>
     </div>
-    <div id="agendaSummary"></div>
-    <div class="move-banner admin-only" id="moveBanner" style="display:none;">
-      <span>Clicca su un orario libero in agenda per spostare lì l'appuntamento.</span>
-      <button class="btn btn-ghost btn-small" id="moveCancelBtn">Annulla spostamento</button>
+
+    <div class="ag-only" id="agendaPro" style="flex-direction:column;">
+      <div class="ag-only ag-cmd ag-manager">
+        <input type="text" id="agCmd" autocomplete="off" spellcheck="false" aria-label="Barra dei comandi" placeholder="Scrivi e premi Invio: paola mer 13 · damiano domani 15.30 · chiudi ven 14-16">
+        <p id="agCmdHint" hidden></p>
+      </div>
+      <div class="ag-only ag-body">
+        <aside class="ag-side">
+          <div class="ag-mini" id="agMini"></div>
+          <div class="ag-layers" id="agLayers"></div>
+          <div id="agSummary"></div>
+          <div id="agConflicts"></div>
+        </aside>
+        <div class="ag-main">
+          <div class="ag-strip" id="agStrip"></div>
+          <div class="ag-scroll" id="agScroll">
+            <div class="ag-head" id="agHead"></div>
+            <div class="ag-grid" id="agGrid"></div>
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="calendar">
-      <div class="cal-grid" id="calGrid"></div>
-    </div>
-    <div class="legend">
-      <span><span class="dot" style="background:var(--text-dimmer);"></span> disponibile</span>
-      <span><span class="dot" style="background:var(--warn);"></span> in attesa di conferma</span>
-      <span><span class="dot" style="background:var(--ok);"></span> confermato</span>
-      <span><span class="dot" style="background:var(--text-dim);"></span> agenda chiusa</span>
-      <span><span class="dot" style="background:var(--text-dimmer); opacity:.5;"></span> giorno passato</span>
+
+    <div class="ag-classic">
+      <div id="agendaSummary"></div>
+      <div class="move-banner admin-only" id="moveBanner" style="display:none;">
+        <span>Clicca su un orario libero in agenda per spostare lì l'appuntamento.</span>
+        <button class="btn btn-ghost btn-small" id="moveCancelBtn">Annulla spostamento</button>
+      </div>
+      <div class="calendar">
+        <div class="cal-grid" id="calGrid"></div>
+      </div>
+      <div class="legend">
+        <span><span class="dot" style="background:var(--text-dimmer);"></span> disponibile</span>
+        <span><span class="dot" style="background:var(--warn);"></span> in attesa di conferma</span>
+        <span><span class="dot" style="background:var(--ok);"></span> confermato</span>
+        <span><span class="dot" style="background:var(--text-dim);"></span> agenda chiusa</span>
+        <span><span class="dot" style="background:var(--text-dimmer); opacity:.5;"></span> giorno passato</span>
+      </div>
     </div>
     <div class="patient-only" id="apptHistorySection" style="margin-top:50px;">
       <p class="label">storico</p>
@@ -622,6 +658,7 @@
     <p class="label">appuntamento</p>
     <h3 class="heading-lg" style="font-size:22px;" id="apptDetailTitle"></h3>
     <p class="text-dim" id="apptDetailMeta" style="margin-top:6px;"></p>
+    <div id="apptQuick"></div>
     <div class="appt-recap" id="apptRecap"></div>
 
     <div style="display:flex; gap:10px; margin:22px 0; flex-wrap:wrap;">
