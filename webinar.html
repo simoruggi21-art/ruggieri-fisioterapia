@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Webinar: il ginocchio del lottatore | Simone Ruggieri Fisioterapista</title>
+<meta name="description" content="Webinar dal vivo per allenatori, preparatori, fisioterapisti e atleti di lotta, judo, BJJ e MMA: crociato anteriore e menisco, cosa fa davvero il tape, come si fa e quando non basta.">
+<meta name="theme-color" content="#14161A">
+<link rel="canonical" href="https://ruggierifisio.it/webinar">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Webinar: il ginocchio del lottatore">
+<meta property="og:description" content="Crociato anteriore e menisco: cosa fa davvero il tape, come si fa e quando non basta. Dal vivo online, registrazione inclusa.">
+<meta property="og:url" content="https://ruggierifisio.it/webinar">
+<meta property="og:image" content="https://ruggierifisio.it/img/webinar-ginocchio.jpg">
+<meta property="og:image:alt" content="Tape applicato sul ginocchio di un'atleta in palestra">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/css/fonts.css">
+<style>
+:root{
+  --bg:#14161A; --surface:#20242A; --line:#2E3239; --text:#ECE9E4; --text-dim:#A29E98;
+  --accent:#B08A55; --accent-soft:rgba(176,138,85,0.14); --on-accent:#14161A;
+}
+@media (prefers-color-scheme: light){
+  :root{ --bg:#F5F6F4; --surface:#FFFFFF; --line:#BFC7C3; --text:#0E1A20; --text-dim:#34444C; --accent:#7A5A2C; --accent-soft:rgba(122,90,44,0.12); --on-accent:#FFFFFF; }
+}
+*{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; }
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:'IBM Plex Sans', system-ui, sans-serif; line-height:1.6; font-size:17px;
+}
+a{ color:var(--accent); }
+.wrap{ width:100%; max-width:1040px; margin:0 auto; padding:0 20px; }
+.top{ display:flex; justify-content:space-between; align-items:center; padding:20px 0; }
+.top a{ color:var(--text); text-decoration:none; font-family:'Fraunces', Georgia, serif; font-size:19px; }
+.top a.back{ font-family:inherit; font-size:15px; color:var(--text-dim); }
+.hero{ display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,0.9fr); gap:40px; align-items:center; padding:24px 0 56px; }
+.eyebrow{ display:inline-block; margin:0 0 18px; padding:6px 12px; border-radius:999px; background:var(--accent-soft); color:var(--accent); font-size:14px; font-weight:600; letter-spacing:.04em; }
+h1{ font-family:'Fraunces', Georgia, serif; font-weight:400; font-size:clamp(40px, 6vw, 64px); line-height:1.05; margin:0 0 18px; text-wrap:balance; }
+.lead{ font-size:20px; color:var(--text-dim); margin:0 0 28px; max-width:34em; }
+.when{ display:flex; flex-wrap:wrap; gap:10px 24px; margin:0 0 28px; padding:0; list-style:none; font-size:16px; }
+.when li{ display:flex; flex-direction:column; }
+.when small{ color:var(--text-dim); font-size:13px; text-transform:uppercase; letter-spacing:.08em; }
+.when strong{ font-weight:600; }
+.buy{ border:1px solid var(--line); background:var(--surface); border-radius:14px; padding:22px; max-width:460px; }
+.price{ display:flex; align-items:baseline; gap:12px; margin:0 0 4px; }
+.price .now{ font-family:'Fraunces', Georgia, serif; font-size:44px; line-height:1; }
+.price .was{ color:var(--text-dim); text-decoration:line-through; font-size:20px; }
+.price-note{ margin:0 0 18px; color:var(--text-dim); font-size:15px; }
+.btn{ display:flex; justify-content:center; align-items:center; gap:10px; min-height:52px; padding:14px 20px; border-radius:10px; background:var(--accent); color:var(--on-accent); text-decoration:none; font-weight:600; font-size:17px; transition:transform .2s; }
+.btn:hover{ transform:translateY(-1px); }
+.btn:focus-visible{ outline:2px solid var(--text); outline-offset:3px; }
+.alt{ display:block; margin-top:12px; text-align:center; font-size:14px; color:var(--text-dim); }
+.alt a{ color:var(--text); }
+.photo{ margin:0; }
+.photo img{ display:block; width:100%; height:auto; aspect-ratio:4/5; object-fit:cover; object-position:center 62%; border-radius:16px; }
+.photo figcaption{ margin-top:8px; font-size:12px; color:var(--text-dim); }
+section{ padding:48px 0; border-top:1px solid var(--line); }
+h2{ font-family:'Fraunces', Georgia, serif; font-weight:400; font-size:clamp(28px, 4vw, 36px); line-height:1.15; margin:0 0 24px; }
+.grid{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:16px; }
+.card{ border:1px solid var(--line); background:var(--surface); border-radius:12px; padding:20px; }
+.card .n{ font-family:'Fraunces', Georgia, serif; color:var(--accent); font-size:22px; }
+.card h3{ margin:6px 0 6px; font-size:18px; font-weight:600; }
+.card p{ margin:0; color:var(--text-dim); font-size:16px; }
+.who{ display:flex; flex-wrap:wrap; gap:10px; margin:0; padding:0; list-style:none; }
+.who li{ padding:8px 14px; border:1px solid var(--line); border-radius:999px; font-size:16px; }
+.steps{ margin:0; padding-left:22px; }
+.steps li{ margin-bottom:10px; }
+.bio{ display:grid; grid-template-columns:minmax(0,1fr); gap:8px; max-width:44em; }
+.bio p{ margin:0; }
+details{ border-bottom:1px solid var(--line); padding:16px 0; }
+summary{ cursor:pointer; font-weight:600; min-height:28px; }
+details p{ margin:10px 0 0; color:var(--text-dim); }
+.final{ text-align:center; }
+.final .buy{ margin:0 auto; text-align:left; }
+footer{ padding:32px 0 48px; color:var(--text-dim); font-size:14px; text-align:center; }
+@media (max-width:760px){
+  .hero{ grid-template-columns:minmax(0,1fr); gap:28px; padding-top:8px; }
+  .photo{ order:-1; }
+  .photo img{ aspect-ratio:16/10; }
+  .grid{ grid-template-columns:minmax(0,1fr); }
+}
+@media (prefers-reduced-motion: reduce){ html{ scroll-behavior:auto; } .btn{ transition:none; } .btn:hover{ transform:none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="top" aria-label="Navigazione">
+    <a href="/">Simone Ruggieri</a>
+    <a class="back" href="/link">Tutti i link</a>
+  </nav>
+
+  <main>
+    <div class="hero">
+      <div>
+        <p class="eyebrow">Webinar dal vivo online</p>
+        <h1>Il ginocchio del lottatore</h1>
+        <p class="lead">Crociato anteriore e menisco: cosa fa davvero il tape, come si fa e quando non basta.</p>
+        <ul class="when">
+          <li><small>Quando</small><strong data-webinar="date">Giovedì 14 gennaio 2027</strong></li>
+          <li><small>Ora</small><strong data-webinar="time">20:30</strong></li>
+          <li><small>Durata</small><strong>75 minuti</strong></li>
+          <li><small>Dove</small><strong>Online, in diretta</strong></li>
+        </ul>
+        <div class="buy" id="iscriviti">
+          <p class="price"><span class="now" data-webinar="price">19 €</span><span class="was" data-webinar="was">29 €</span></p>
+          <p class="price-note" data-webinar="note">Prezzo di lancio fino al 31 dicembre, poi 29 €.</p>
+          <a class="btn" data-webinar="cta" href="https://wa.me/393884080228?text=Ciao%20Simone%2C%20voglio%20iscrivermi%20al%20webinar%20%22Il%20ginocchio%20del%20lottatore%22." target="_blank" rel="noopener">Iscriviti</a>
+          <span class="alt">Registrazione inclusa · Preferisci il bonifico? <a href="https://wa.me/393884080228?text=Ciao%20Simone%2C%20vorrei%20iscrivermi%20al%20webinar%20pagando%20con%20bonifico." target="_blank" rel="noopener">Scrivimi su WhatsApp</a></span>
+        </div>
+      </div>
+      <figure class="photo">
+        <img src="/img/webinar-ginocchio.jpg" alt="Tape applicato sul ginocchio di un'atleta in palestra" width="933" height="1400">
+        <figcaption>Foto: Pexels</figcaption>
+      </figure>
+    </div>
+
+    <section aria-labelledby="per-chi">
+      <h2 id="per-chi">Per chi è</h2>
+      <ul class="who">
+        <li>Allenatori</li>
+        <li>Preparatori atletici</li>
+        <li>Fisioterapisti</li>
+        <li>Atleti</li>
+        <li>Lotta</li>
+        <li>Judo</li>
+        <li>BJJ e grappling</li>
+        <li>MMA</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="cosa">
+      <h2 id="cosa">Cosa vedrai</h2>
+      <div class="grid">
+        <div class="card"><span class="n">01</span><h3>Perché si rompono</h3><p>Le posizioni della lotta che mettono a rischio crociato e menisco: in ginocchio, in rotazione, sotto carico, a piedi nudi.</p></div>
+        <div class="card"><span class="n">02</span><h3>Il bendaggio, passo per passo</h3><p>Come si fa, dimostrato dal vivo, in pochi minuti prima di un incontro.</p></div>
+        <div class="card"><span class="n">03</span><h3>Quando non bendare</h3><p>I segnali per cui un atleta va fermato e visitato, non bendato.</p></div>
+        <div class="card"><span class="n">04</span><h3>Le tue domande</h3><p>Spazio alle domande in diretta sui casi che vedi in palestra.</p></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="come">
+      <h2 id="come">Come funziona</h2>
+      <ol class="steps">
+        <li>Ti iscrivi e paghi dal pulsante qui sopra.</li>
+        <li>Entro 24 ore ricevi via email il link per collegarti alla diretta.</li>
+        <li>Il giorno del webinar ti colleghi da computer o telefono, senza installare nulla.</li>
+        <li>Dopo la diretta ricevi la registrazione, da rivedere quando vuoi.</li>
+      </ol>
+    </section>
+
+    <section aria-labelledby="chi">
+      <h2 id="chi">Chi sono</h2>
+      <div class="bio">
+        <p><strong>Simone Ruggieri</strong>, fisioterapista delle squadre nazionali FIJLKAM di judo, lotta e karate.</p>
+        <p>Ho seguito gli atleti in gare internazionali come i Campionati Europei U21 di Karate a Limassol, il Grand Prix di Lima e il Grand Slam di Judo a Ulaanbaatar. Laurea in Fisioterapia all'Università UniCamillus di Roma, Master in Fisioterapia Sportiva in corso.</p>
+        <p>Su Instagram, come <a href="https://www.instagram.com/ruggierifisio/" target="_blank" rel="noopener">@ruggierifisio</a>, racconto i bendaggi che uso con gli atleti.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="domande">
+      <h2 id="domande">Domande</h2>
+      <details>
+        <summary>Non posso esserci la sera del webinar.</summary>
+        <p>Iscriviti lo stesso: la registrazione è inclusa e la ricevi dopo la diretta.</p>
+      </details>
+      <details>
+        <summary>Serve avere già esperienza con i bendaggi?</summary>
+        <p>No. Si parte dalle basi e si arriva alla tecnica completa; chi bendaggia già trova i dettagli specifici per la lotta.</p>
+      </details>
+      <details>
+        <summary>Posso pagare con bonifico?</summary>
+        <p>Sì: <a href="https://wa.me/393884080228?text=Ciao%20Simone%2C%20vorrei%20iscrivermi%20al%20webinar%20pagando%20con%20bonifico." target="_blank" rel="noopener">scrivimi su WhatsApp</a> e ti mando i dati.</p>
+      </details>
+      <details>
+        <summary>Il webinar sostituisce una visita?</summary>
+        <p>No. Il bendaggio non è una cura: se il ginocchio fa male, si gonfia o cede, serve una valutazione.</p>
+      </details>
+    </section>
+
+    <section class="final" aria-labelledby="ultimo">
+      <h2 id="ultimo">Ci vediamo in diretta</h2>
+      <div class="buy">
+        <p class="price"><span class="now" data-webinar="price">19 €</span><span class="was" data-webinar="was">29 €</span></p>
+        <p class="price-note" data-webinar="note">Prezzo di lancio fino al 31 dicembre, poi 29 €.</p>
+        <a class="btn" data-webinar="cta" href="https://wa.me/393884080228?text=Ciao%20Simone%2C%20voglio%20iscrivermi%20al%20webinar%20%22Il%20ginocchio%20del%20lottatore%22." target="_blank" rel="noopener">Iscriviti</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>Simone Ruggieri · Fisioterapista · <a href="/privacy.html">Privacy</a> · <a href="/note-legali.html">Note legali</a></footer>
+</div>
+
+<script>
+// Impostazioni del webinar: cambia solo questi valori.
+// Link di pagamento: incolla qui i link (PayPal, Stripe...) quando li hai.
+// Finché sono vuoti, il pulsante apre WhatsApp con un messaggio già scritto.
+var WEBINAR = {
+  inizio: '2027-01-14T20:30:00+01:00',
+  fineLancio: '2026-12-31T23:59:59+01:00',
+  prezzoLancio: 19,
+  prezzoPieno: 29,
+  linkLancio: '',
+  linkPieno: '',
+  whatsapp: 'https://wa.me/393884080228?text='
+};
+
+(function () {
+  var ora = new Date();
+  var lancio = ora <= new Date(WEBINAR.fineLancio);
+  var finito = ora >= new Date(WEBINAR.inizio);
+  var prezzo = lancio ? WEBINAR.prezzoLancio : WEBINAR.prezzoPieno;
+  var link = lancio ? WEBINAR.linkLancio : WEBINAR.linkPieno;
+  var messaggio = 'Ciao Simone, voglio iscrivermi al webinar "Il ginocchio del lottatore" (' + prezzo + ' €).';
+
+  document.querySelectorAll('[data-webinar="price"]').forEach(function (el) { el.textContent = prezzo + ' €'; });
+  document.querySelectorAll('[data-webinar="was"]').forEach(function (el) { el.hidden = !lancio; });
+  document.querySelectorAll('[data-webinar="note"]').forEach(function (el) {
+    el.textContent = finito
+      ? 'La diretta è conclusa: scrivimi per avere la registrazione.'
+      : lancio ? 'Prezzo di lancio fino al 31 dicembre, poi ' + WEBINAR.prezzoPieno + ' €.' : 'Registrazione inclusa.';
+  });
+  document.querySelectorAll('[data-webinar="cta"]').forEach(function (el) {
+    if (finito) {
+      el.textContent = 'Chiedi la registrazione';
+      el.href = WEBINAR.whatsapp + encodeURIComponent('Ciao Simone, vorrei la registrazione del webinar "Il ginocchio del lottatore".');
+      return;
+    }
+    el.textContent = 'Iscriviti a ' + prezzo + ' €';
+    el.href = link || (WEBINAR.whatsapp + encodeURIComponent(messaggio));
+  });
+})();
+</script>
+</body>
+</html>
