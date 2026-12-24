@@ -4,3 +4,4 @@
 sql/
 docs/
 .mcp.json
+dist/
