@@ -1,5 +1,4 @@
-# Header di sicurezza applicati a tutte le pagine dal CDN Netlify.
-# Vedi https://docs.netlify.com/routing/headers/
+# Header di sicurezza applicati a tutte le pagine da chi ospita il sito.
 /*
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
