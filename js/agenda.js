@@ -222,12 +222,23 @@ async function confirmPlanned(a) {
   const p = a.profiles || {};
   const mail = p.email && p.appointment_emails ? 'Gli arriva l\'email di conferma.' : 'Non gli arriva nessuna email.';
   if (!confirm(`Confermare ${p.full_name || 'il paziente'}, ${formatDateTime(a.slot_start)}?\n\n${mail}`)) return false;
-  return updateStatus(a.id, 'confermato');
+  return closePlanned(a.id, { status: 'confermato' });
 }
 
 async function removePlanned(a) {
   if (!confirm(`Togliere il previsto di ${a.profiles?.full_name || 'questo paziente'}, ${formatDateTime(a.slot_start)}? Non gli arriva niente.`)) return false;
-  return updateStatus(a.id, 'annullato');
+  return closePlanned(a.id, { status: 'annullato' });
+}
+
+// Conferma e "Togli" valgono solo se è ancora previsto: da un altro schermo potrebbe essere già stato gestito.
+async function closePlanned(id, changes) {
+  const { data, error } = await supabase.from('appointments')
+    .update({ ...changes, updated_at: new Date().toISOString() })
+    .eq('id', id).eq('status', 'previsto').select('id');
+  if (error) showToast('Errore aggiornamento appuntamento.', 'error');
+  else if (!data.length) showToast('Questo previsto era già stato confermato o tolto.', 'error');
+  render();
+  return !error;
 }
 
 export async function render() {
@@ -672,7 +683,8 @@ function closeNewApptModal() {
   qs('#newApptOverlay').style.display = 'none';
 }
 
-async function createPatientProfile() {
+// Con un previsto non parte l'invito: il paziente non deve ricevere niente prima della conferma.
+async function createPatientProfile({ invite = true } = {}) {
   const { session } = getState();
   const full_name = qs('#newPatientName').value.trim();
   const email = qs('#newPatientEmail').value.trim();
@@ -690,14 +702,14 @@ async function createPatientProfile() {
       'Authorization': `Bearer ${session.access_token}`,
       'apikey': SUPABASE_ANON_KEY,
     },
-    body: JSON.stringify({ full_name, email, phone, gender, birth_date, send_invite: !!email }),
+    body: JSON.stringify({ full_name, email, phone, gender, birth_date, send_invite: invite && !!email }),
   });
   const data = await res.json();
   if (!res.ok) {
     showToast(data.error || 'Errore nella creazione del paziente.', 'error');
     return null;
   }
-  if (email) showInviteResult({ name: full_name, phone, invite_sent: data.invite_sent, invite_link: data.invite_link });
+  if (invite && email) showInviteResult({ name: full_name, phone, invite_sent: data.invite_sent, invite_link: data.invite_link });
   return data.id;
 }
 
@@ -705,15 +717,16 @@ async function createManualAppointment() {
   const dt = currentNewApptDt();
   if (!dt) { showToast('Seleziona data e ora dell\'appuntamento.', 'error'); return; }
   let patientId = qs('#newApptPatientSelect').value;
+  const planned = qs('#newApptPlanned').checked;
+  const notInvited = planned && newPatientMode && !!qs('#newPatientEmail').value.trim();
   if (newPatientMode) {
-    patientId = await createPatientProfile();
+    patientId = await createPatientProfile({ invite: !planned });
     if (!patientId) return;
   }
   if (!patientId) { showToast('Seleziona o crea un paziente.', 'error'); return; }
   const slotEnd = addApptDuration(dt);
   const priceRaw = qs('#newApptPrice').value.trim();
   const price = priceRaw === '' ? null : Number(priceRaw);
-  const planned = qs('#newApptPlanned').checked;
   let { error } = await supabase.from('appointments').insert({
     patient_id: patientId,
     slot_start: dt.toISOString(),
@@ -743,7 +756,9 @@ async function createManualAppointment() {
     showToast(isSlotConflictError(error) ? 'Questo orario è già occupato.' : 'Errore nella creazione della prenotazione.', 'error');
     return;
   }
-  showToast(planned ? 'Previsto salvato: confermalo quando hai l\'ok.' : 'Prenotazione creata e confermata.', 'ok');
+  const saved = 'Previsto salvato: confermalo quando hai l\'ok.';
+  showToast(!planned ? 'Prenotazione creata e confermata.'
+    : notInvited ? `${saved} Nessun invito spedito: per entrare userà «Primo accesso».` : saved, 'ok');
   closeNewApptModal();
   render();
 }
