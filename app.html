@@ -168,6 +168,7 @@
       </div>
     </div>
     <div id="agendaSummary"></div>
+    <div class="planned-box" id="plannedBox" hidden></div>
     <div class="move-banner admin-only" id="moveBanner" style="display:none;">
       <span>Clicca su un orario libero in agenda per spostare lì l'appuntamento.</span>
       <button class="btn btn-ghost btn-small" id="moveCancelBtn">Annulla spostamento</button>
@@ -179,6 +180,7 @@
       <span><span class="dot" style="background:var(--text-dimmer);"></span> disponibile</span>
       <span><span class="dot" style="background:var(--warn);"></span> in attesa di conferma</span>
       <span><span class="dot" style="background:var(--ok);"></span> confermato</span>
+      <span class="admin-only"><span class="dot" style="background:var(--planned);"></span> previsto</span>
       <span><span class="dot" style="background:var(--text-dim);"></span> agenda chiusa</span>
       <span><span class="dot" style="background:var(--text-dimmer); opacity:.5;"></span> giorno passato</span>
     </div>
@@ -627,6 +629,7 @@
     <div class="appt-recap" id="apptRecap"></div>
 
     <div style="display:flex; gap:10px; margin:22px 0; flex-wrap:wrap;">
+      <button class="btn btn-primary btn-small" id="apptConfirmBtn" hidden>Conferma appuntamento</button>
       <button class="btn btn-ghost btn-small" id="apptMoveBtn">Sposta appuntamento</button>
       <button class="btn btn-ghost btn-small" id="apptCancelBtn">Annulla prenotazione</button>
     </div>
@@ -659,7 +662,8 @@
         <input type="time" id="newApptTimeInput" step="1800" min="08:00" max="18:00" style="width:100%;">
       </div>
     </div>
-    <p class="text-dim" id="newApptMeta" style="margin-top:4px; margin-bottom:22px; font-size:13px;"></p>
+    <p class="text-dim" id="newApptMeta" style="margin-top:4px; margin-bottom:12px; font-size:13px;"></p>
+    <label class="planned-check"><input type="checkbox" id="newApptPlanned"> Solo previsto: lo confermo dopo l'ok del paziente (nessuna email adesso)</label>
 
     <label class="text-dim" style="font-size:12.5px; display:block; margin-bottom:6px;">Paziente</label>
     <select id="newApptPatientSelect" style="width:100%; margin-bottom:12px;"></select>

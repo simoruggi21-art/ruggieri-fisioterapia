@@ -30,11 +30,12 @@ export function buildIcs(appointments, now = Date.now()) {
     'X-WR-CALNAME:Ruggieri Fisio · sedute', 'X-WR-TIMEZONE:Europe/Rome', 'REFRESH-INTERVAL;VALUE=DURATION:PT15M', 'X-PUBLISHED-TTL:PT15M'];
   for (const a of appointments) {
     const pending = a.status === 'richiesto';
+    const planned = a.status === 'previsto';
     const who = a.patient_id ? shortName(a.profiles?.full_name) : 'da registrare';
     lines.push('BEGIN:VEVENT', `UID:${a.id}@ruggierifisio.it`, `DTSTAMP:${stamp(now)}`,
       `DTSTART:${stamp(a.slot_start)}`, `DTEND:${stamp(a.slot_end)}`,
-      `SUMMARY:${esc(`Seduta ${who}${pending ? ' (da confermare)' : ''}`)}`,
-      `STATUS:${pending ? 'TENTATIVE' : 'CONFIRMED'}`, 'END:VEVENT');
+      `SUMMARY:${esc(`Seduta ${who}${pending ? ' (da confermare)' : planned ? ' (previsto)' : ''}`)}`,
+      `STATUS:${pending || planned ? 'TENTATIVE' : 'CONFIRMED'}`, 'END:VEVENT');
   }
   lines.push('END:VCALENDAR');
   return lines.map(fold).join('\r\n') + '\r\n';

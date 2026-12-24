@@ -4,7 +4,7 @@ body.ios{
   --bg:#000; --bg-alt:#2C2C2E; --surface:#1C1C1E; --line:#38383A;
   --text:#F2F2F7; --text-dim:#AEAEB2; --text-dimmer:#8E8E93;
   --accent:#C9A36B; --accent-soft:rgba(201,163,107,0.18); --accent-deep:#B08A55;
-  --ok:#5BBF7A; --warn:#E3B45A; --danger:#FF7B6E;
+  --ok:#5BBF7A; --warn:#E3B45A; --planned:#8FBBE8; --danger:#FF7B6E;
   --shadow-sm:none; --shadow-md:0 8px 24px rgba(0,0,0,.4); --nav-bg:rgba(28,28,30,.92);
   font-family:-apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif;
 }
@@ -12,7 +12,7 @@ body.ios.light-theme, html.light-theme body.ios{
   --bg:#F2F2F7; --bg-alt:#F2F2F7; --surface:#FFFFFF; --line:#E2E2E7;
   --text:#1C1C1E; --text-dim:#55555C; --text-dimmer:#6C6C72;
   --accent:#7A5A2C; --accent-soft:rgba(122,90,44,0.12); --accent-deep:#5C4220;
-  --ok:#1E7A41; --warn:#85590E; --danger:#B3261E;
+  --ok:#1E7A41; --warn:#85590E; --planned:#2F5C8A; --danger:#B3261E;
   --shadow-md:0 8px 24px rgba(0,0,0,.12); --nav-bg:rgba(255,255,255,.92);
 }
 body.ios::before, html.light-theme body.ios::before{display:none;}

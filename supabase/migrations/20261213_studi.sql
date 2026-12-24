@@ -52,11 +52,11 @@ create trigger appointments_studio before insert or update of patient_id on publ
 alter table public.appointments drop constraint appointments_no_overlap;
 alter table public.appointments add constraint appointments_no_overlap
   exclude using gist (studio_id with =, tstzrange(slot_start, slot_end) with &&)
-  where (status in ('richiesto','confermato','chiuso'));
+  where (status in ('richiesto','previsto','confermato','chiuso'));
 
 drop index public.appointments_active_slot_idx;
 create unique index appointments_active_slot_idx on public.appointments (studio_id, slot_start)
-  where status in ('richiesto','confermato','chiuso');
+  where status in ('richiesto','previsto','confermato','chiuso');
 
 alter table public.calendar_skips drop constraint calendar_skips_pkey;
 alter table public.calendar_skips add primary key (studio_id, closure_uid);
@@ -112,19 +112,19 @@ language sql stable security definer set search_path to 'public' as $f$
 $f$;
 
 create or replace view public.appointment_availability as
-  select slot_start, slot_end, status from public.appointments
-  where status in ('richiesto','confermato','chiuso')
+  select slot_start, slot_end, case when status = 'previsto' then 'confermato' else status end as status from public.appointments
+  where status in ('richiesto','previsto','confermato','chiuso')
     and studio_id = coalesce(public.current_studio(), '00000000-0000-0000-0000-000000000001'::uuid);
 
 create or replace function public.appointments_check_blocked() returns trigger
 language plpgsql security definer set search_path to 'public' as $f$
 declare toccato boolean;
 begin
-  if new.status not in ('richiesto','confermato') then return new; end if;
+  if new.status not in ('richiesto','previsto','confermato') then return new; end if;
   if tg_op = 'INSERT' then
     toccato := true;
   else
-    toccato := old.status not in ('richiesto','confermato')
+    toccato := old.status not in ('richiesto','previsto','confermato')
       or new.slot_start is distinct from old.slot_start
       or new.slot_end is distinct from old.slot_end;
   end if;
@@ -159,7 +159,7 @@ begin
   if exists (
     select 1 from public.appointments a
     where a.studio_id = s and tstzrange(a.slot_start, a.slot_end) && tstzrange(p_start, p_end)
-      and (a.status in ('richiesto', 'confermato') or (a.status = 'chiuso' and (a.price is not null or exists (select 1 from public.appointment_notes n where n.appointment_id = a.id))))
+      and (a.status in ('richiesto', 'previsto', 'confermato') or (a.status = 'chiuso' and (a.price is not null or exists (select 1 from public.appointment_notes n where n.appointment_id = a.id))))
   ) then
     raise exception 'Orario già occupato' using errcode = '23P01';
   end if;
