@@ -87,7 +87,7 @@ Deno.serve(async (req) => {
       }
       const rows = await paged(() => {
         const query = db.from('appointments').select('id, slot_start, slot_end, closure_uid')
-          .in('status', ['richiesto', 'confermato', 'chiuso']).gt('slot_end', iso(from)).lt('slot_start', iso(to));
+          .in('status', ['richiesto', 'previsto', 'confermato', 'chiuso']).gt('slot_end', iso(from)).lt('slot_start', iso(to));
         return studio ? query.eq('studio_id', studio) : query;
       });
       const skipped = new Set(skips.filter((r) => r.studio_id === studio).map((r) => r.closure_uid));

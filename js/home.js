@@ -139,7 +139,7 @@ async function loadStaffData() {
 
   const [today, pending, unread, requests, treat, checkins, progress, advice] = await Promise.all([
     safe(async () => (await supabase.from('appointments').select('id, patient_id, slot_start, status, profiles(full_name)')
-      .in('status', ['confermato', 'richiesto']).gte('slot_start', start.toISOString()).lt('slot_start', end.toISOString()).order('slot_start')).data || [], []),
+      .in('status', ['confermato', 'previsto', 'richiesto']).gte('slot_start', start.toISOString()).lt('slot_start', end.toISOString()).order('slot_start')).data || [], []),
     safe(async () => (await supabase.from('appointments').select('id', { count: 'exact', head: true }).eq('status', 'richiesto').gte('slot_start', new Date().toISOString())).count || 0, 0),
     safe(async () => (await supabase.from('messages').select('id', { count: 'exact', head: true }).eq('read_by_staff', false)).count || 0, 0),
     safe(async () => (await supabase.from('contact_requests').select('id', { count: 'exact', head: true }).neq('status', 'contattata')).count || 0, 0),
@@ -151,7 +151,7 @@ async function loadStaffData() {
       if (!list.length) return [];
       const ids = list.map((p) => p.id);
       const { data: appts } = await supabase.from('appointments').select('patient_id, slot_start, slot_end, status')
-        .in('patient_id', ids).in('status', ['richiesto', 'confermato']);
+        .in('patient_id', ids).in('status', ['richiesto', 'previsto', 'confermato']);
       const now = Date.now();
       return list.map((p) => {
         const mine = (appts || []).filter((a) => a.patient_id === p.id);
@@ -198,7 +198,7 @@ function staffWidgets(d) {
     {
       id: 'today', title: 'Appuntamenti di oggi', wide: true,
       html: d.today.length
-        ? `<ul class="home-list">${d.today.map((a) => `<li><span class="home-time">${escapeHtml(formatTime(a.slot_start))}</span>${patientButton(a.patient_id, a.profiles?.full_name)}<span class="home-tag ${a.status}">${a.status === 'richiesto' ? 'da confermare' : 'confermato'}</span></li>`).join('')}</ul>`
+        ? `<ul class="home-list">${d.today.map((a) => `<li><span class="home-time">${escapeHtml(formatTime(a.slot_start))}</span>${patientButton(a.patient_id, a.profiles?.full_name)}<span class="home-tag ${a.status}">${a.status === 'previsto' ? 'previsto' : a.status === 'richiesto' ? 'da confermare' : 'confermato'}</span></li>`).join('')}</ul>`
         : '<p class="home-sub">Nessun appuntamento oggi.</p>',
       href: '#agenda', cta: 'Apri agenda',
     },

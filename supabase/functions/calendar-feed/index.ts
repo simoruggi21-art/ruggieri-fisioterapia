@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
   for (let page = 0; ; page += 1) {
     let query = db.from('appointments')
       .select('id, patient_id, slot_start, slot_end, status, price, profiles(full_name)')
-      .or('status.in.(confermato,richiesto),and(status.eq.chiuso,price.not.is.null)')
+      .or('status.in.(confermato,previsto,richiesto),and(status.eq.chiuso,price.not.is.null)')
       .gte('slot_start', since).lte('slot_start', until)
       .order('slot_start').order('id');
     if (feed.studio_id) query = query.eq('studio_id', feed.studio_id);

@@ -5,7 +5,7 @@ import { qs, el, showToast, formatDateTime, escapeHtml } from './ui.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 import { planWindow, cadenceLabel } from './carePlan.js';
 
-const APPT_STATUS_LABELS = { confermato: 'Confermato', chiuso: 'Chiuso', annullato: 'Annullato', rifiutato: 'Rifiutato', richiesto: 'In attesa di conferma' };
+const APPT_STATUS_LABELS = { confermato: 'Confermato', chiuso: 'Chiuso', annullato: 'Annullato', rifiutato: 'Rifiutato', richiesto: 'In attesa di conferma', previsto: 'Previsto' };
 
 const DAY_LABELS = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab'];
 
@@ -88,7 +88,7 @@ async function fetchAvailability(fromISO, toISO) {
 async function fetchDetailed(fromISO, toISO) {
   const { data, error } = await supabase
     .from('appointments')
-    .select('id, patient_id, slot_start, slot_end, status, price, profiles(full_name)')
+    .select('id, patient_id, slot_start, slot_end, status, price, profiles(full_name, email, appointment_emails)')
     .gte('slot_start', fromISO)
     .lt('slot_start', toISO)
     // Un appuntamento rifiutato o annullato libera lo slot (non conta più
@@ -186,13 +186,68 @@ async function renderPatientHistory() {
   `).join('');
 }
 
+// Appuntamenti previsti: l'orario è tenuto, il paziente non vede niente finché non lo si conferma.
+// Restano in elenco anche quelli passati da poco, per non dimenticarne uno poi fatto davvero.
+async function renderPlanned() {
+  const box = qs('#plannedBox');
+  if (!box) return;
+  if (!isManager()) { box.hidden = true; box.innerHTML = ''; return; }
+  const since = new Date(Date.now() - 14 * 86400000).toISOString();
+  const { data, error } = await supabase.from('appointments')
+    .select('id, patient_id, slot_start, status, profiles(full_name, email, appointment_emails)')
+    .eq('status', 'previsto').gte('slot_start', since).order('slot_start');
+  if (error) { console.error(error); box.hidden = false; box.innerHTML = '<p class="text-dim">Non riesco a leggere i previsti.</p>'; return; }
+  const rows = data || [];
+  box.hidden = !rows.length;
+  if (!rows.length) { box.innerHTML = ''; return; }
+  const now = Date.now();
+  const open = box.querySelector('details')?.open ? ' open' : '';   // il ridisegno non lo richiude
+  box.innerHTML = `
+    <details${open}><summary>Previsti da confermare <span class="planned-count">${rows.length}</span></summary>
+    <p class="text-dim">Orari tenuti per te: il paziente non li vede e non riceve niente finché non confermi.</p>
+    <ul>${rows.map((a) => `<li>
+      <span class="planned-who"><b>${escapeHtml(a.profiles?.full_name || 'Paziente')}</b>
+        <span class="text-dim">${formatDateTime(a.slot_start)}${new Date(a.slot_start).getTime() < now ? ' · passato' : ''}</span></span>
+      <span class="planned-actions">
+        <button type="button" class="btn btn-primary btn-small" data-planned-ok="${a.id}">Conferma</button>
+        <button type="button" class="btn btn-ghost btn-small" data-planned-no="${a.id}">Togli</button>
+      </span></li>`).join('')}</ul></details>`;
+  rows.forEach((a) => {
+    box.querySelector(`[data-planned-ok="${a.id}"]`).onclick = () => confirmPlanned(a);
+    box.querySelector(`[data-planned-no="${a.id}"]`).onclick = () => removePlanned(a);
+  });
+}
+
+async function confirmPlanned(a) {
+  const p = a.profiles || {};
+  const mail = p.email && p.appointment_emails ? 'Gli arriva l\'email di conferma.' : 'Non gli arriva nessuna email.';
+  if (!confirm(`Confermare ${p.full_name || 'il paziente'}, ${formatDateTime(a.slot_start)}?\n\n${mail}`)) return false;
+  return closePlanned(a.id, { status: 'confermato' });
+}
+
+async function removePlanned(a) {
+  if (!confirm(`Togliere il previsto di ${a.profiles?.full_name || 'questo paziente'}, ${formatDateTime(a.slot_start)}? Non gli arriva niente.`)) return false;
+  return closePlanned(a.id, { status: 'annullato' });
+}
+
+// Conferma e "Togli" valgono solo se è ancora previsto: da un altro schermo potrebbe essere già stato gestito.
+async function closePlanned(id, changes) {
+  const { data, error } = await supabase.from('appointments')
+    .update({ ...changes, updated_at: new Date().toISOString() })
+    .eq('id', id).eq('status', 'previsto').select('id');
+  if (error) showToast('Errore aggiornamento appuntamento.', 'error');
+  else if (!data.length) showToast('Questo previsto era già stato confermato o tolto.', 'error');
+  render();
+  return !error;
+}
+
 export async function render() {
   const grid = qs('#calGrid');
   if (!grid) return;
   const { session } = getState();
   if (!session) return;
 
-  await Promise.all([renderTodaySummary(), renderPatientHistory()]);
+  await Promise.all([renderTodaySummary(), renderPatientHistory(), renderPlanned()]);
 
   const monday = currentWeekMonday();
   const days = weekDays(monday);
@@ -287,7 +342,7 @@ export async function render() {
             actions.appendChild(acc); actions.appendChild(rej);
             slotEl.appendChild(actions);
           }
-          if (isManager() && (entry.status === 'confermato' || entry.status === 'richiesto') && !movingApptId) {
+          if (isManager() && ['confermato', 'previsto', 'richiesto'].includes(entry.status) && !movingApptId) {
             slotEl.classList.add('slot-clickable');
             slotEl.onclick = () => openApptDetail(entry);
           }
@@ -396,6 +451,7 @@ async function updateStatus(id, status) {
   const { error } = await supabase.from('appointments').update({ status, updated_at: new Date().toISOString() }).eq('id', id);
   if (error) showToast('Errore aggiornamento appuntamento.', 'error');
   render();
+  return !error;
 }
 
 // Chiude un singolo orario (1 ora, come la durata di un appuntamento) a
@@ -470,7 +526,10 @@ async function openApptDetail(entry) {
   movingApptId = null;
   qs('#moveBanner').style.display = 'none';
   qs('#apptDetailTitle').textContent = entry.profiles?.full_name || 'Paziente';
-  qs('#apptDetailMeta').textContent = formatDateTime(entry.slot_start);
+  const planned = entry.status === 'previsto';
+  qs('#apptDetailMeta').textContent = formatDateTime(entry.slot_start) + (planned ? ' · previsto, da confermare' : '');
+  qs('#apptConfirmBtn').hidden = !planned;
+  qs('#apptCancelBtn').textContent = planned ? 'Togli il previsto' : 'Annulla prenotazione';
   const note = await fetchTreatmentNote(entry.id);
   if (activeApptEntry !== entry) return;                     // nel frattempo è stato aperto un altro appuntamento
   qs('#apptTreatmentText').value = note?.treatment_text || '';
@@ -604,6 +663,7 @@ async function openNewApptModal(dt) {
   qs('#newApptTimeInput').value = formatTimeInput(target);
   updateNewApptMetaPreview();
   qs('#newApptPrice').value = '';
+  qs('#newApptPlanned').checked = false;
   setNewPatientMode(false);
   qs('#newApptOverlay').style.display = 'flex';
 }
@@ -623,7 +683,8 @@ function closeNewApptModal() {
   qs('#newApptOverlay').style.display = 'none';
 }
 
-async function createPatientProfile() {
+// Con un previsto non parte l'invito: il paziente non deve ricevere niente prima della conferma.
+async function createPatientProfile({ invite = true } = {}) {
   const { session } = getState();
   const full_name = qs('#newPatientName').value.trim();
   const email = qs('#newPatientEmail').value.trim();
@@ -641,14 +702,14 @@ async function createPatientProfile() {
       'Authorization': `Bearer ${session.access_token}`,
       'apikey': SUPABASE_ANON_KEY,
     },
-    body: JSON.stringify({ full_name, email, phone, gender, birth_date, send_invite: !!email }),
+    body: JSON.stringify({ full_name, email, phone, gender, birth_date, send_invite: invite && !!email }),
   });
   const data = await res.json();
   if (!res.ok) {
     showToast(data.error || 'Errore nella creazione del paziente.', 'error');
     return null;
   }
-  if (email) showInviteResult({ name: full_name, phone, invite_sent: data.invite_sent, invite_link: data.invite_link });
+  if (invite && email) showInviteResult({ name: full_name, phone, invite_sent: data.invite_sent, invite_link: data.invite_link });
   return data.id;
 }
 
@@ -656,8 +717,10 @@ async function createManualAppointment() {
   const dt = currentNewApptDt();
   if (!dt) { showToast('Seleziona data e ora dell\'appuntamento.', 'error'); return; }
   let patientId = qs('#newApptPatientSelect').value;
+  const planned = qs('#newApptPlanned').checked;
+  const notInvited = planned && newPatientMode && !!qs('#newPatientEmail').value.trim();
   if (newPatientMode) {
-    patientId = await createPatientProfile();
+    patientId = await createPatientProfile({ invite: !planned });
     if (!patientId) return;
   }
   if (!patientId) { showToast('Seleziona o crea un paziente.', 'error'); return; }
@@ -668,12 +731,13 @@ async function createManualAppointment() {
     patient_id: patientId,
     slot_start: dt.toISOString(),
     slot_end: slotEnd.toISOString(),
-    status: 'confermato',
+    status: planned ? 'previsto' : 'confermato',
     price,
   });
   // L'orario e' chiuso (turno, giorno libero...): lo staff puo' aprirlo solo per questa seduta.
   // L'apertura e' parziale: le parti vicine restano chiuse (es. 13:30-14:30 dentro 13:00-15:00).
-  if (error && isSlotConflictError(error) && isManager()) {
+  // Un previsto non apre le ore chiuse: l'apertura crea una seduta già confermata, con email.
+  if (error && isSlotConflictError(error) && isManager() && !planned) {
     const ok = confirm(`L'orario ${formatDateTime(dt.toISOString())} è chiuso o occupato in parte da una chiusura.\n\nVuoi aprirlo solo per questa seduta? Il resto del periodo chiuso resta chiuso.`);
     if (!ok) return;
     const res = await supabase.rpc('book_over_closed', {
@@ -692,7 +756,9 @@ async function createManualAppointment() {
     showToast(isSlotConflictError(error) ? 'Questo orario è già occupato.' : 'Errore nella creazione della prenotazione.', 'error');
     return;
   }
-  showToast('Prenotazione creata e confermata.', 'ok');
+  const saved = 'Previsto salvato: confermalo quando hai l\'ok.';
+  showToast(!planned ? 'Prenotazione creata e confermata.'
+    : notInvited ? `${saved} Nessun invito spedito: per entrare userà «Primo accesso».` : saved, 'ok');
   closeNewApptModal();
   render();
 }
@@ -720,8 +786,13 @@ export function wireAppointmentModal() {
   };
   qs('#apptCancelBtn').onclick = async () => {
     if (!activeApptEntry) return;
-    await updateStatus(activeApptEntry.id, 'annullato');
+    const entry = activeApptEntry;
+    if (entry.status === 'previsto') { if (await removePlanned(entry)) closeApptDetail(); return; }
+    await updateStatus(entry.id, 'annullato');
     closeApptDetail();
+  };
+  qs('#apptConfirmBtn').onclick = async () => {
+    if (activeApptEntry && await confirmPlanned(activeApptEntry)) closeApptDetail();
   };
   qs('#apptSaveTreatmentBtn').onclick = async () => {
     if (!activeApptEntry) return;
