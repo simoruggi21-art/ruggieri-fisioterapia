@@ -3,7 +3,7 @@
 Sito web di Simone Ruggieri, fisioterapista — [ruggierifisio.it](https://ruggierifisio.it).
 
 Sito statico (HTML/CSS/JS puro, nessun build step) con backend [Supabase](https://supabase.com)
-(database, autenticazione, storage, edge functions) e hosting su [Netlify](https://netlify.com).
+(database, autenticazione, storage, edge functions) e hosting su [Cloudflare Pages](https://pages.cloudflare.com).
 
 ## Struttura
 
@@ -23,5 +23,5 @@ proprio progetto Supabase.
 
 ## Deploy
 
-Il deploy in produzione avviene su Netlify tramite l'API dei deploy diretti (zip upload),
-escludendo `sql/` e `docs/` dal pacchetto pubblicato.
+Il sito è pubblicato da Cloudflare Pages a ogni unione su `main`: esegue
+`bash strumenti/pubblica-cloudflare.sh` e mette online la sola cartella `dist/`.

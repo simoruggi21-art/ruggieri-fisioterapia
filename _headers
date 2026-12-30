@@ -1,7 +1,7 @@
-# Header di sicurezza applicati a tutte le pagine dal CDN Netlify.
-# Vedi https://docs.netlify.com/routing/headers/
+# Header di sicurezza applicati a tutte le pagine da chi ospita il sito.
 /*
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), microphone=(), camera=()
+  Strict-Transport-Security: max-age=31536000
